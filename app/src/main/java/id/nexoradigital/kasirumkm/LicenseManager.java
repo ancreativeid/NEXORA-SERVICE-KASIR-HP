@@ -109,7 +109,7 @@ public final class LicenseManager {
     private static String normalizePackage(String value) {
         if (value == null) return "";
         String pkg = value.trim().toUpperCase(java.util.Locale.ROOT);
-        return "STARTER".equals(pkg) ? pkg : "";
+        return "SERVICE".equals(pkg) ? pkg : "";
     }
 
     public static boolean hasActivation(Context c) {
