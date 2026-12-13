@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
         };
     }
     private ImageView brandLogo(int width,int height){
-        ImageView image=new ImageView(this);image.setImageResource(R.drawable.nexora_logo);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setAdjustViewBounds(true);image.setContentDescription("NEXORA KASIR UMKM");return image;
+        ImageView image=new ImageView(this);image.setImageResource(R.drawable.nexora_logo);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setAdjustViewBounds(true);image.setContentDescription("NEXORA SERVICE & KASIR HP");return image;
     }
     private void playStartupSound(){
         // Original six-note NEXORA DIGITAL sonic logo, generated locally (no network/audio file).
@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.topMargin=8;screen.addView(intro,ip);
         LinearLayout panel=col();panel.setPadding(18,18,18,18);panel.setBackground(shape(Color.WHITE,22,Color.rgb(215,229,218)));
         LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=22;screen.addView(panel,pp);
-        EditText code=field("Contoh: NEXO-START-XXXX-YYYY");code.setSingleLine(true);code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);panel.addView(code);
+        EditText code=field("Contoh: NEXO-SERVICE-XXXX-YYYY");code.setSingleLine(true);code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);panel.addView(code);
         TextView info=text("Aktivasi membutuhkan internet. Setelah aktif, aplikasi tetap dapat digunakan secara offline pada perangkat ini.",11,MUTED,false);
         LinearLayout.LayoutParams infop=new LinearLayout.LayoutParams(-1,-2);infop.topMargin=8;panel.addView(info,infop);
         Button action=new Button(this);action.setText("AKTIFKAN LISENSI");action.setAllCaps(false);action.setTextColor(Color.WHITE);action.setTypeface(poppins==null?Typeface.DEFAULT:poppins,Typeface.BOLD);action.setBackgroundTintList(android.content.res.ColorStateList.valueOf(GREEN));
@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.WHITE);getWindow().setNavigationBarColor(Color.rgb(247,246,237));getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         LinearLayout screen=col();screen.setGravity(Gravity.CENTER);screen.setPadding(26,24,26,24);screen.setBackgroundColor(BG);
         screen.addView(brandLogo(250,168),new LinearLayout.LayoutParams(-1,168));
-        TextView sub=text("KASIR UMKM",15,DARK,true);sub.setGravity(Gravity.CENTER);LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);subp.topMargin=8;screen.addView(sub,subp);
+        TextView sub=text("SERVICE & KASIR HP",15,DARK,true);sub.setGravity(Gravity.CENTER);LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);subp.topMargin=8;screen.addView(sub,subp);
         LinearLayout panel=col();panel.setPadding(18,20,18,20);panel.setBackground(shape(Color.WHITE,22,Color.rgb(215,229,218)));
         LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=24;screen.addView(panel,pp);
         panel.addView(text(setup?"BUAT AKUN ADMIN":"SELAMAT DATANG KEMBALI",18,DARK,true));
@@ -197,8 +197,8 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         root=col();root.setBackgroundColor(BG);
         root.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());return insets;});
-        LinearLayout h=row();h.setPadding(12,10,14,10);h.setBackgroundColor(Color.rgb(48,119,112));TextView menuButton=text("☰",27,Color.WHITE,true);menuButton.setGravity(Gravity.CENTER);menuButton.setPadding(8,4,12,4);menuButton.setOnClickListener(v->showNavigationDrawer());h.addView(menuButton);LinearLayout brand=row();brand.addView(brandLogo(76,54),new LinearLayout.LayoutParams(76,54));LinearLayout brandText=col();brandText.addView(text("NEXORA DIGITAL",13,Color.WHITE,true));brandText.addView(text("KASIR UMKM • STARTER",9,Color.rgb(222,239,230),true));LinearLayout.LayoutParams brandTextLp=new LinearLayout.LayoutParams(-2,-2);brandTextLp.leftMargin=8;brand.addView(brandText,brandTextLp);h.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        if(!currentPage.equals("Beranda")){TextView b=text("← Kembali",14,Color.WHITE,true);b.setGravity(Gravity.CENTER);b.setPadding(14,9,14,9);b.setBackground(shape(Color.rgb(37,94,88),20,0));LinearLayout.LayoutParams backLp=new LinearLayout.LayoutParams(-2,-2);backLp.leftMargin=10;b.setOnClickListener(v->back());h.addView(b,backLp);}else h.addView(text("KASIR UMKM",12,Color.WHITE,true));
+        LinearLayout h=row();h.setPadding(12,10,14,10);h.setBackgroundColor(Color.rgb(48,119,112));TextView menuButton=text("☰",27,Color.WHITE,true);menuButton.setGravity(Gravity.CENTER);menuButton.setPadding(8,4,12,4);menuButton.setOnClickListener(v->showNavigationDrawer());h.addView(menuButton);LinearLayout brand=row();brand.addView(brandLogo(76,54),new LinearLayout.LayoutParams(76,54));LinearLayout brandText=col();brandText.addView(text("NEXORA DIGITAL",13,Color.WHITE,true));brandText.addView(text("SERVICE & KASIR HP • SERVICE",9,Color.rgb(222,239,230),true));LinearLayout.LayoutParams brandTextLp=new LinearLayout.LayoutParams(-2,-2);brandTextLp.leftMargin=8;brand.addView(brandText,brandTextLp);h.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+        if(!currentPage.equals("Beranda")){TextView b=text("← Kembali",14,Color.WHITE,true);b.setGravity(Gravity.CENTER);b.setPadding(14,9,14,9);b.setBackground(shape(Color.rgb(37,94,88),20,0));LinearLayout.LayoutParams backLp=new LinearLayout.LayoutParams(-2,-2);backLp.leftMargin=10;b.setOnClickListener(v->back());h.addView(b,backLp);}else h.addView(text("SERVICE & KASIR HP",12,Color.WHITE,true));
         root.addView(h);ScrollView sc=new ScrollView(this);content=col();content.setPadding(15,16,15,22);sc.addView(content);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         switch(currentPage){
             case "Beranda":dashboard();break;
@@ -233,7 +233,7 @@ public class MainActivity extends Activity {
         GradientDrawable head=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(70,139,130),Color.rgb(28,81,77)});brand.setBackground(head);
         brand.addView(brandLogo(154,94),new LinearLayout.LayoutParams(-1,94));
         brand.addView(text("NEXORA DIGITAL",17,Color.WHITE,true));
-        brand.addView(text("KASIR UMKM • STARTER",10,Color.rgb(224,240,232),true));
+        brand.addView(text("SERVICE & KASIR HP • SERVICE",10,Color.rgb(224,240,232),true));
         brand.addView(text(currentUserName+" • "+(isAdmin()?"ADMIN":"KASIR"),10,Color.WHITE,false));
         panel.addView(brand);
         ScrollView menuScroll=new ScrollView(this);LinearLayout items=col();items.setPadding(10,8,10,18);menuScroll.addView(items);
@@ -646,10 +646,10 @@ public class MainActivity extends Activity {
         button("Ekspor Laporan PDF",()->exportPdfReport());
     }
     private void settings(){
-        if(!requireAdmin("Pengaturan toko dan data"))return;title("Pengaturan","Identitas toko dan pengelolaan data.");card("🏪 Identitas Toko","Nama, alamat, nomor telepon",()->open("Identitas Toko"));card("🖨 Cetak Struk / Printer","Cetak melalui layanan print Android; printer Bluetooth perlu dipasangkan dan layanan cetaknya tersedia.",()->open("Printer Bluetooth"));card("⬇ Backup Database","Simpan cadangan database lokal",()->backup());card("⬆ Restore Database","Pulihkan database dari file cadangan",()->restore());card("ⓘ Tentang Aplikasi","KASIR UMKM • "+LicenseManager.getPackage(this)+" • NEXORA DIGITAL",()->open("Tentang Aplikasi"));}
+        if(!requireAdmin("Pengaturan toko dan data"))return;title("Pengaturan","Identitas toko dan pengelolaan data.");card("🏪 Identitas Toko","Nama, alamat, nomor telepon",()->open("Identitas Toko"));card("🖨 Cetak Struk / Printer","Cetak melalui layanan print Android; printer Bluetooth perlu dipasangkan dan layanan cetaknya tersedia.",()->open("Printer Bluetooth"));card("⬇ Backup Database","Simpan cadangan database lokal",()->backup());card("⬆ Restore Database","Pulihkan database dari file cadangan",()->restore());card("ⓘ Tentang Aplikasi","SERVICE & KASIR HP • "+LicenseManager.getPackage(this)+" • NEXORA DIGITAL",()->open("Tentang Aplikasi"));}
     
     private void profile(){
-        title("Profil & Akun","KASIR UMKM – "+LicenseManager.getPackage(this));
+        title("Profil & Akun","SERVICE & KASIR HP – "+LicenseManager.getPackage(this));
         card("Sedang Login: "+currentUserName,currentUsername+" • "+(currentUserRole.equals("admin")?"ADMIN":"KASIR"),null);
         card("NEXORA DIGITAL","Teknologi Mudah, Bisnis Lebih Maju.",null);
         card("Penyimpanan","Database produk, transaksi, dan akun disimpan di perangkat menggunakan SQLite.",null);
@@ -721,7 +721,7 @@ public class MainActivity extends Activity {
             button("Cetak Tes 58 mm",()->{ArrayList<String[]> sample=new ArrayList<>();sample.add(new String[]{"0","Tes Printer NEXORA","2","12000"});sample.add(new String[]{"0","Kertas Thermal 58 mm","1","8000"});printBluetoothReceipt("TES-PRINTER",sample,32000,50000,18000,"NEXORA TEST");});
             card("Kompatibilitas","Mendukung printer Bluetooth Classic SPP dengan perintah ESC/POS. Printer BLE-only, protokol tertutup, atau printer yang memerlukan aplikasi/driver khusus mungkin tidak kompatibel tanpa dukungan tambahan.",null);
             card("Pengaturan kertas","Lebar target 58 mm: 384 dot pada 203 DPI. Logo dan teks dikirim sebagai perintah ESC/POS.",null);
-        }else if(currentPage.equals("Tentang Aplikasi")){title("Tentang Aplikasi","KASIR UMKM "+LicenseManager.getPackage(this));card("NEXORA DIGITAL","Teknologi Mudah, Bisnis Lebih Maju.",null);card("Penyimpanan","Data produk dan transaksi tersimpan secara lokal di perangkat.",null);}else settings();
+        }else if(currentPage.equals("Tentang Aplikasi")){title("Tentang Aplikasi","SERVICE & KASIR HP "+LicenseManager.getPackage(this));card("NEXORA DIGITAL","Teknologi Mudah, Bisnis Lebih Maju.",null);card("Penyimpanan","Data produk dan transaksi tersimpan secara lokal di perangkat.",null);}else settings();
     }
     private void backup(){if(!requireAdmin("Backup database"))return;try{migrateImagesToAppStorage();}catch(Exception e){msg("Foto belum dapat diamankan. Buka ulang foto produk/logo yang bermasalah, lalu coba backup lagi. Detail: "+e.getMessage());return;}Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");i.putExtra(Intent.EXTRA_TITLE,"backup-nexora-kasir-umkm.zip");startActivityForResult(i,101);}
     private void restore(){if(!requireAdmin("Restore database"))return;new AlertDialog.Builder(this).setTitle("Pulihkan Database").setMessage("Restore akan mengganti database lokal saat ini. Buat backup terlebih dahulu. Lanjutkan memilih file cadangan?").setNegativeButton("Batal",null).setPositiveButton("Pilih File",(d,w)->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");startActivityForResult(i,102);}).show();}
@@ -805,7 +805,7 @@ public class MainActivity extends Activity {
     private void writeProductWorkbook(OutputStream output)throws IOException{
         String[] store=database.getStore();
         List<String[]> rows=new ArrayList<>();
-        rows.add(new String[]{"DATA PRODUK - KASIR UMKM NEXORA DIGITAL","","","","","","","","","",""});
+        rows.add(new String[]{"DATA PRODUK - SERVICE & KASIR HP NEXORA DIGITAL","","","","","","","","","",""});
         rows.add(new String[]{"Nama Toko",store[0],"Alamat",store[1],"Telepon",store[2],"Tanggal Ekspor",new java.text.SimpleDateFormat("dd-MM-yyyy HH:mm",java.util.Locale.getDefault()).format(new java.util.Date()),"","",""});
         rows.add(new String[]{"ID Produk","Nama Produk","Kategori","Barcode","Harga Modal","Harga Jual","Keuntungan / Produk","Stok Saat Ini","Nilai Persediaan (Modal)","Nilai Jual Seluruh Stok","Potensi Keuntungan"});
         for(String[] p:database.getProducts()){
@@ -825,7 +825,7 @@ public class MainActivity extends Activity {
         String[] store=database.getStore();
 
         List<String[]> summary=new ArrayList<>();
-        summary.add(new String[]{"LAPORAN USAHA - KASIR UMKM NEXORA DIGITAL","","",""});
+        summary.add(new String[]{"LAPORAN USAHA - SERVICE & KASIR HP NEXORA DIGITAL","","",""});
         summary.add(new String[]{"Nama Toko",store[0],"Alamat",store[1]});
         summary.add(new String[]{"Telepon",store[2],"Dibuat",new java.text.SimpleDateFormat("dd-MM-yyyy HH:mm",java.util.Locale.getDefault()).format(new java.util.Date())});
         summary.add(new String[]{"PERIODE","TOTAL PENJUALAN","JUMLAH TRANSAKSI","RATA-RATA TRANSAKSI"});
@@ -973,7 +973,7 @@ public class MainActivity extends Activity {
             try{
                 try(android.database.Cursor c=check.rawQuery("PRAGMA integrity_check",null)){if(!c.moveToFirst()||!"ok".equalsIgnoreCase(c.getString(0)))throw new IOException("Pemeriksaan integritas database gagal.");}
                 String[] required={"products","store_settings","transactions"};
-                for(String table:required)try(android.database.Cursor c=check.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name=?",new String[]{table})){if(!c.moveToFirst())throw new IOException("File bukan database KASIR UMKM: tabel "+table+" tidak ditemukan.");}
+                for(String table:required)try(android.database.Cursor c=check.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name=?",new String[]{table})){if(!c.moveToFirst())throw new IOException("File bukan database SERVICE & KASIR HP: tabel "+table+" tidak ditemukan.");}
             }finally{check.close();}
             try{database.getWritableDatabase().execSQL("PRAGMA wal_checkpoint(FULL)");}catch(Exception ignored){}
             database.close();
@@ -1038,7 +1038,7 @@ public class MainActivity extends Activity {
         List<String[]> movements=database.getAllStockMovementsForExport();
         long totalSales=0;for(String[] t:transactions)totalSales+=Long.parseLong(t[3]);
         long totalExpenses=0;for(String[] e:expenses)totalExpenses+=Long.parseLong(e[1]);
-        lines.add("LAPORAN PENJUALAN");lines.add("NEXORA DIGITAL - KASIR UMKM");
+        lines.add("LAPORAN PENJUALAN");lines.add("NEXORA DIGITAL - SERVICE & KASIR HP");
         lines.add("Toko: "+store[0]);if(store[1]!=null&&!store[1].isEmpty())lines.add("Alamat: "+store[1]);
         if(store[2]!=null&&!store[2].isEmpty())lines.add("Telepon: "+store[2]);
         lines.add("Dicetak: "+new SimpleDateFormat("dd-MM-yyyy HH:mm",Locale.getDefault()).format(new Date()));
@@ -1089,7 +1089,7 @@ public class MainActivity extends Activity {
                         if(page!=null)pdf.finishPage(page);
                         android.graphics.pdf.PdfDocument.PageInfo info=new android.graphics.pdf.PdfDocument.PageInfo.Builder(595,842,pageNumber++).create();
                         page=pdf.startPage(info);canvas=page.getCanvas();y=42;
-                        paint.setTextSize(8f);paint.setFakeBoldText(true);canvas.drawText("KASIR UMKM  •  NEXORA DIGITAL",40,25,paint);
+                        paint.setTextSize(8f);paint.setFakeBoldText(true);canvas.drawText("SERVICE & KASIR HP  •  NEXORA DIGITAL",40,25,paint);
                         paint.setFakeBoldText(false);paint.setTextSize(9f);
                     }
                     if(line.startsWith("LAPORAN")||line.startsWith("RINGKASAN")||line.startsWith("REKAP")||line.startsWith("DETAIL")||line.startsWith("DATA PRODUK")||line.startsWith("CATATAN SALDO")||line.startsWith("PEMERIKSAAN")){
