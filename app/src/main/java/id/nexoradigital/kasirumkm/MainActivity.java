@@ -60,8 +60,16 @@ public class MainActivity extends Activity {
             @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);float w=getWidth(),h=getHeight();float r=Math.min(w,h)*0.22f;p.setShader(new android.graphics.LinearGradient(0,0,w,h,Color.rgb(83,153,143),Color.rgb(32,91,86),android.graphics.Shader.TileMode.CLAMP));canvas.drawRoundRect(0,0,w,h,r,r,p);p.setShader(null);p.setColor(Color.WHITE);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(3,size*0.105f));p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);n.reset();n.moveTo(w*.27f,h*.72f);n.lineTo(w*.27f,h*.28f);n.lineTo(w*.73f,h*.72f);n.lineTo(w*.73f,h*.28f);canvas.drawPath(n,p);p.setStyle(Paint.Style.FILL);}
         };
     }
-    private ImageView brandLogo(int width,int height){
-        ImageView image=new ImageView(this);image.setImageResource(R.drawable.nexora_logo);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setAdjustViewBounds(true);image.setContentDescription("NEXORA SERVICE & KASIR HP");return image;
+    private View brandLogo(int width,int height){
+        LinearLayout logo=col();logo.setGravity(Gravity.CENTER);
+        View mark=logoMark(100);
+        logo.addView(mark,new LinearLayout.LayoutParams(Math.min(112,width),Math.min(76,height/2)));
+        TextView name=text("NEXORA",27,Color.rgb(65,20,125),true);name.setGravity(Gravity.CENTER);
+        logo.addView(name,new LinearLayout.LayoutParams(-1,-2));
+        TextView product=text("SERVICE & KASIR HP",10,DARK,true);product.setGravity(Gravity.CENTER);
+        logo.addView(product,new LinearLayout.LayoutParams(-1,-2));
+        logo.setContentDescription("NEXORA DIGITAL SERVICE & KASIR HP");
+        return logo;
     }
     private void playStartupSound(){
         // Original six-note NEXORA DIGITAL sonic logo, generated locally (no network/audio file).
