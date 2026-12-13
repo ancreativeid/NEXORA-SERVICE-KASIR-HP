@@ -1,0 +1,64 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'id.nexoradigital.kasirumkm'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'id.nexoradigital.servicekasirhp'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    dependencies {
+        implementation 'androidx.core:core:1.15.0'
+        implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+    }
+}
+
+
+// Bundle the official Poppins font at build time so the app keeps the font offline.
+def poppinsAsset = file("$projectDir/src/main/assets/fonts/Poppins-Regular.ttf")
+def poppinsResource = file("$projectDir/src/main/res/font/poppins.ttf")
+tasks.register("downloadPoppinsFont") {
+    outputs.files(poppinsAsset, poppinsResource)
+    doLast {
+        if (!poppinsAsset.exists() || poppinsAsset.length() == 0 || !poppinsResource.exists() || poppinsResource.length() == 0) {
+            poppinsAsset.parentFile.mkdirs()
+            poppinsResource.parentFile.mkdirs()
+            new URL("https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-Regular.ttf").withInputStream { input ->
+                byte[] bytes = input.bytes
+                poppinsAsset.bytes = bytes
+                poppinsResource.bytes = bytes
+            }
+        }
+    }
+}
+
+def nexoraLogoParts = (1..4).collect { file("$projectDir/src/main/assets/nexora_logo_clean_${it}.b64") }
+def generatedNexoraRes = layout.buildDirectory.dir("generated/nexoraLogo/res")
+android.sourceSets.main.res.srcDir(generatedNexoraRes)
+
+tasks.register("generateNexoraLogo") {
+    inputs.files(nexoraLogoParts)
+    outputs.file(generatedNexoraRes.map { it.file("drawable-nodpi/nexora_logo.webp") })
+    doLast {
+        if (nexoraLogoParts.any { !it.exists() }) {
+            throw new GradleException("Verified NEXORA logo source parts are incomplete.")
+        }
+        String encoded = nexoraLogoParts.collect { it.getText("UTF-8") }.join("").replaceAll("\\s", "")
+        byte[] imageBytes = java.util.Base64.getDecoder().decode(encoded)
+        File output = generatedNexoraRes.get().file("drawable-nodpi/nexora_logo.webp").asFile
+        output.parentFile.mkdirs()
+        output.bytes = imageBytes
+        if (imageBytes.length < 1000 || new String(imageBytes, 0, 4, "US-ASCII") != "RIFF" || new String(imageBytes, 8, 4, "US-ASCII") != "WEBP") {
+            throw new GradleException("Reconstructed NEXORA logo is invalid. Check the four clean source parts and WEBP header.")
+        }
+    }
+}
+
+tasks.named("preBuild").configure { dependsOn("downloadPoppinsFont", "generateNexoraLogo") }
