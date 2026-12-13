@@ -1,0 +1,7 @@
+name = "nexora-service-kasir-hp"
+main = "worker.js"
+compatibility_date = "2026-12-13"
+
+[[kv_namespaces]]
+binding = "LICENSES"
+id = "GANTI_DENGAN_KV_NAMESPACE_ID"
