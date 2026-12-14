@@ -35,7 +35,7 @@ import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 
 public class MainActivity extends Activity {
-    private static final int GREEN=Color.rgb(45,116,110), DARK=Color.rgb(29,62,59), MUTED=Color.rgb(111,132,125), BG=Color.rgb(247,246,237);
+    private static final int GREEN=Color.rgb(0,84,190), DARK=Color.rgb(10,28,75), MUTED=Color.rgb(95,112,145), BG=Color.rgb(239,245,255);
     private DatabaseHelper database;
     private LinearLayout root,content;
     private String currentPage="Beranda";
