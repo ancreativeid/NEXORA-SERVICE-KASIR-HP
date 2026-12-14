@@ -429,7 +429,17 @@ public class MainActivity extends Activity {
     private void stockOpnameForm(){
         if(!requireAdmin("Stock opname"))return;List<String[]> ps=database.getProducts();if(ps.isEmpty()){msg("Tambahkan produk terlebih dahulu.");return;}
         String[] names=new String[ps.size()];for(int i=0;i<ps.size();i++)names[i]=ps.get(i)[1]+" (stok sistem "+ps.get(i)[6]+")";
-        new AlertDialog.Builder(this).setTitle("Pilih produk untuk stock opname").setItems(names,(d,w)->{EditText physical=field("Jumlah fisik hasil hitung"),note=field("Catatan selisih");LinearLayout f=col();f.addView(physical);f.addView(note);new AlertDialog.Builder(this).setTitle(names[w]).setView(f).setNegativeButton("Batal",null).setPositiveButton("Simpan",(x,y)->{try{int q=(int)val(physical);if(q<0||!database.setStockOpname(Long.parseLong(ps.get(w)[0]),q,note.getText().toString(),currentUserName))throw new Exception("Stock opname gagal disimpan.");render();}catch(Exception e){msg(e.getMessage());}}).show();}).show();
+        new AlertDialog.Builder(this).setTitle("Pilih produk untuk stock opname").setItems(names,(d,w)->{
+            EditText physical=field("Masukkan jumlah fisik hasil hitung");
+            EditText note=field("Catatan selisih atau kondisi barang (opsional)");
+            LinearLayout f=col();f.setPadding(4,6,4,4);
+            addProductFormCard(f,"① PRODUK YANG DIPERIKSA",text(ps.get(w)[1],14,DARK,true));
+            addProductFormCard(f,"② STOK MENURUT SISTEM",text(ps.get(w)[6]+" unit",18,GREEN_OK,true));
+            addProductFormCard(f,"③ HASIL HITUNG FISIK",physical);
+            addProductFormCard(f,"④ CATATAN SELISIH",note);
+            ScrollView formScroll=new ScrollView(this);formScroll.setFillViewport(false);formScroll.addView(f);
+            new AlertDialog.Builder(this).setTitle("Form Stock Opname").setView(formScroll).setNegativeButton("Batal",null).setPositiveButton("Simpan Hasil",(x,y)->{try{int q=(int)val(physical);if(q<0||!database.setStockOpname(Long.parseLong(ps.get(w)[0]),q,note.getText().toString(),currentUserName))throw new Exception("Stock opname gagal disimpan.");msg("Hasil stock opname berhasil disimpan.");render();}catch(Exception e){msg(e.getMessage());}}).show();
+        }).show();
     }
     private void cashDrawer(){
         if(!requireAdmin("Catatan saldo laci"))return;title("Catatan Saldo Laci","Catat modal awal, kas masuk, dan kas keluar.");
