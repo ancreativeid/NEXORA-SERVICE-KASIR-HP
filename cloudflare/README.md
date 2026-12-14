@@ -1,55 +1,50 @@
-# Cloudflare Worker — Lisensi SERVICE & KASIR HP
+# Cloudflare Worker — NEXORA SERVICE & KASIR HP
 
-Worker ini khusus untuk aplikasi NEXORA DIGITAL – SERVICE & KASIR HP. Jangan gunakan Worker Kasir UMKM Starter.
+Worker ini khusus untuk aplikasi NEXORA DIGITAL SERVICE & KASIR HP. Proses lisensi mengikuti pola NEXORA KASIR UMKM STARTER: kode pendek, aktivasi online, token perangkat disimpan aman di aplikasi, lalu aplikasi dapat dipakai offline.
 
-## Konfigurasi Cloudflare
+## Pengaturan Cloudflare
 
-1. Pastikan Worker bernama `nexora-service-kasir-hp` sudah terhubung ke KV namespace.
-2. Binding KV:
-   - Variable name: `LICENSES`
-   - KV namespace: `NEXORA_SERVICE_LICENSES`
-3. Pertahankan Worker secret yang sudah ada:
-   - `ADMIN_API_SECRET` — kata sandi admin API.
-4. Tambahkan satu Worker secret baru:
-   - Name: `LICENSE_PRIVATE_KEY_PKCS8`
-   - Value: seluruh isi file private key PKCS#8 yang diberikan terpisah kepada pemilik proyek.
-   - Jangan unggah private key ke GitHub, APK, atau chat publik. Jangan mengganti key setelah lisensi pelanggan diterbitkan karena lisensi yang sudah terbit diverifikasi menggunakan public key pasangannya yang tertanam di APK.
+Pertahankan konfigurasi yang sudah ada:
+- Worker: `nexora-service-kasir-hp`
+- KV binding variable: `LICENSES`
+- KV namespace: `NEXORA_SERVICE_LICENSES`
+- Worker secret: `ADMIN_API_SECRET`
 
-## Deploy
+Tidak diperlukan private key atau secret tanda tangan lisensi. Jangan menambahkan secret `LICENSE_PRIVATE_KEY_PKCS8`.
 
-1. Buka file `cloudflare/worker.js` di repository.
-2. Salin seluruh isinya ke Worker Cloudflare `nexora-service-kasir-hp`.
-3. Klik Save and Deploy.
-4. Pastikan secret `ADMIN_API_SECRET`, `LICENSE_PRIVATE_KEY_PKCS8`, dan binding `LICENSES` masih terpasang.
-5. Periksa `/health` dan buka `/admin` untuk halaman penerbitan lisensi.
+## Deploy Worker
 
-## Cara menerbitkan lisensi
+Salin seluruh isi `cloudflare/worker.js` ke Cloudflare Worker `nexora-service-kasir-hp`, lalu klik Save and Deploy. Pastikan binding `LICENSES` dan secret `ADMIN_API_SECRET` tetap terpasang.
 
-1. Buka `https://nexora-service-kasir-hp.ancreative-id.workers.dev/admin`.
-2. Masukkan nilai secret `ADMIN_API_SECRET` pada kolom Admin API Secret.
-3. Masukkan ID toko/nama toko.
-4. Minta pelanggan membuka APK yang menampilkan layar Aktivasi Lisensi, lalu salin **ID Perangkat**.
-5. Tempel ID Perangkat pelanggan ke halaman Admin, lalu tekan **Buat Kode Lisensi**.
-6. Salin seluruh kode digital yang dihasilkan dan kirim ke pelanggan.
-7. Pelanggan menempelkan seluruh kode tersebut ke kolom lisensi APK. Verifikasi dilakukan lokal/offline.
+Tes endpoint:
+- `GET /health`
+- Halaman Admin: `GET /admin/license-tool`
 
-## Arsitektur lisensi
+## Terbitkan kode lisensi
 
-- Lisensi ditandatangani oleh Worker menggunakan RSA SHA-256.
-- Private key hanya berada di Worker secret `LICENSE_PRIVATE_KEY_PKCS8`.
-- APK hanya menyimpan public key untuk memverifikasi tanda tangan; tidak ada private key atau admin secret di APK.
-- Payload lisensi memuat package SERVICE, store_id, device_id, permanent=true, license_id, dan waktu penerbitan.
-- Lisensi terikat pada satu ID perangkat dan bersifat permanen.
-- Aktivasi di APK tidak melakukan HTTP request dan tidak membutuhkan internet.
-- Token lisensi yang sudah diverifikasi disimpan terenkripsi menggunakan Android Keystore.
+1. Buka `https://nexora-service-kasir-hp.ancreative-id.workers.dev/admin/license-tool`.
+2. Masukkan nilai secret `ADMIN_API_SECRET`.
+3. Masukkan ID/Nama Toko.
+4. Klik Buat Kode Otomatis. Format kode: `NEXO-SERVICE-XXXX-YYYY`.
+5. Klik Terbitkan Lisensi SERVICE.
+6. Simpan dan kirim kode yang ditampilkan kepada pelanggan. Server menyimpan hash kode, sehingga kode asli tidak dapat ditampilkan ulang.
 
-## Pemindahan perangkat
+## Aktivasi pelanggan
 
-Untuk perangkat pengganti, ambil ID Perangkat dari APK baru dan terbitkan lisensi baru melalui halaman Admin untuk ID perangkat tersebut. Catatan penting: karena lisensi offline bersifat permanen, lisensi lama tidak dapat dinonaktifkan dari jarak jauh pada perangkat lama yang tetap offline. Penggantian perangkat harus mengikuti kebijakan pemilik lisensi dan pelanggan.
+1. Pelanggan membuka APK dan memasukkan kode `NEXO-SERVICE-XXXX-YYYY`.
+2. APK mengirim kode dan ID perangkat ke `POST /v1/license/activate` melalui internet.
+3. Worker memvalidasi lisensi, mengikat kode pada satu perangkat, dan mengembalikan device token.
+4. APK menyimpan token terenkripsi menggunakan Android Keystore.
+5. Setelah aktivasi berhasil, fitur aplikasi berjalan offline; internet hanya dibutuhkan untuk proses aktivasi awal.
 
-## Catatan keamanan
+## Pindah perangkat
 
-- Jangan pernah menyimpan `ADMIN_API_SECRET` atau private key di APK atau repository.
-- Jangan membagikan file private key. Simpan cadangan di tempat aman.
-- Jika private key hilang, lisensi baru tidak dapat diterbitkan dengan pasangan public key yang tertanam di APK. Jika key harus diganti, APK baru dengan public key baru perlu dirilis; lisensi lama tetap hanya dapat diverifikasi oleh public key lama.
-- Lisensi yang telah diterbitkan tetap dapat diverifikasi offline tanpa layanan Worker.
+Buka halaman Admin Lisensi, masukkan secret dan kode lisensi, lalu pilih Reset Ikatan Perangkat. Setelah berhasil, kode dapat diaktivasi kembali pada satu perangkat pengganti. Reset harus dilakukan admin sebelum pelanggan mengaktifkan perangkat baru.
+
+## Keamanan dan ketentuan
+
+- Lisensi permanen, sekali bayar, satu perangkat aktif.
+- Jangan menaruh `ADMIN_API_SECRET` di APK atau repository.
+- Kode lisensi asli hanya ditampilkan saat diterbitkan; simpan catatan penjualan dan kode pelanggan secara aman.
+- KV menyimpan hash kode, identitas perangkat, dan hash token aktivasi.
+- Sistem ini terpisah dari Worker dan database NEXORA KASIR UMKM STARTER.
