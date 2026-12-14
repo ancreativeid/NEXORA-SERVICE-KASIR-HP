@@ -74,13 +74,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
 
-    public long createServiceOrder(String ticket,String customer,String phone,String deviceType,String brand,String model,String imei,String complaint,String diagnosis,String technician,long serviceFee,long partsCost,long deposit,int warranty,String notes,String photoUri) {
+    public long createServiceOrder(String ticket,String customer,String phone,String deviceType,String brand,String model,String imei,String complaint,String diagnosis,String technician,long serviceFee,long partsCost,long deposit,int warranty,String notes,String photoUri,String createdBy) {
         if(customer==null||customer.trim().isEmpty()||phone==null||phone.trim().isEmpty()||complaint==null||complaint.trim().isEmpty()||serviceFee<0||partsCost<0||deposit<0||warranty<0||deposit>serviceFee+partsCost)return -1;
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try{
             ContentValues v=new ContentValues();v.put("ticket_no",ticket);v.put("customer_name",customer.trim());v.put("phone",phone.trim());v.put("device_type",deviceType);v.put("brand",brand.trim());v.put("model",model.trim());v.put("imei",imei.trim());v.put("complaint",complaint.trim());v.put("diagnosis",diagnosis.trim());v.put("technician",technician.trim());v.put("status","DITERIMA");v.put("service_fee",serviceFee);v.put("parts_cost",0);v.put("manual_parts_cost",partsCost);v.put("total",serviceFee+partsCost);v.put("deposit",deposit);v.put("paid",deposit);v.put("warranty_days",warranty);v.put("notes",notes);v.put("photo_uri",photoUri==null?"":photoUri);
             long id=db.insert("service_orders",null,v);if(id<0)return -1;
-            if(deposit>0){ContentValues payment=new ContentValues();payment.put("service_order_id",id);payment.put("amount",deposit);payment.put("note","Uang muka saat penerimaan unit");payment.put("created_by","");db.insert("service_payments",null,payment);}
+            if(deposit>0){ContentValues payment=new ContentValues();payment.put("service_order_id",id);payment.put("amount",deposit);payment.put("note","Uang muka saat penerimaan unit");payment.put("created_by",createdBy==null?"":createdBy);db.insert("service_payments",null,payment);}
             db.setTransactionSuccessful();return id;
         }finally{db.endTransaction();}
     }
