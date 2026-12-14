@@ -43,6 +43,7 @@ public class MainActivity extends Activity {
     private final ArrayList<String[]> cart=new ArrayList<>();
     private String selectedProductImage="";
     private String selectedStoreLogo="";
+    private String selectedServicePhoto="";
     private String currentUserName="";
     private String currentUsername="";
     private String currentUserRole="cashier";
@@ -240,7 +241,7 @@ public class MainActivity extends Activity {
         ScrollView menuScroll=new ScrollView(this);LinearLayout items=col();items.setPadding(10,8,10,18);menuScroll.addView(items);
         drawerHeading(items,"BERANDA");drawerItem(items,"Dashboard","Beranda");
         drawerHeading(items,"OPERASIONAL");drawerItem(items,"Manajemen Servis HP","Servis");drawerItem(items,"Kasir Sparepart","Kasir");
-        if(isAdmin()){drawerItem(items,"Produk & Menu","Produk");drawerItem(items,"Kelola Kategori","Kategori");drawerItem(items,"Manajemen Stok","Stok");}
+        if(isAdmin()){drawerItem(items,"Kelola Kategori","Kategori");drawerItem(items,"Manajemen Stok","Stok");}
         drawerItem(items,"Pemeriksaan Barang","Pemeriksaan Barang");
         drawerHeading(items,"KEUANGAN");if(isAdmin()){drawerItem(items,"Catatan Saldo Laci","Saldo Laci");drawerItem(items,"Pengeluaran","Pengeluaran");}
         drawerItem(items,"Riwayat Transaksi","Riwayat");
@@ -260,30 +261,29 @@ public class MainActivity extends Activity {
     private long val(EditText e){String s=e.getText().toString().replace(".","").replace(",","").trim();return s.isEmpty()?0:Long.parseLong(s);}
     private void msg(String s){new AlertDialog.Builder(this).setMessage(s).setPositiveButton("OK",null).show();}
     private void dashboard(){
+        final int BLUE=Color.rgb(0,84,190), NAVY=Color.rgb(5,54,139), PALE=Color.rgb(239,245,255), GREEN_OK=Color.rgb(25,178,48);
         String[] store=database.getStore();
-        LinearLayout welcome=col();welcome.setPadding(16,15,16,15);
-        GradientDrawable banner=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(70,139,130),Color.rgb(28,81,77)});banner.setCornerRadius(22);welcome.setBackground(banner);
-        LinearLayout brand=col();brand.setGravity(Gravity.CENTER);brand.addView(brandLogo(188,112),new LinearLayout.LayoutParams(-1,112));TextView brandTitle=text("NEXORA DIGITAL",18,Color.WHITE,true);brandTitle.setGravity(Gravity.CENTER);brand.addView(brandTitle);TextView storeTitle=text(store[0]==null||store[0].trim().isEmpty()?"Usaha Anda":store[0],14,Color.rgb(232,242,229),true);storeTitle.setGravity(Gravity.CENTER);brand.addView(storeTitle);welcome.addView(brand);
-        content.addView(welcome);gap();
-        LinearLayout catHead=row();catHead.addView(text("Kategori Menu",17,DARK,true),new LinearLayout.LayoutParams(0,-2,1));if("admin".equals(currentUserRole)){TextView manageCat=text("Kelola ›",12,Color.rgb(48,119,112),true);catHead.addView(manageCat);manageCat.setOnClickListener(v->open("Kategori"));}content.addView(catHead);
-        LinearLayout cats=row();for(String[] category:database.getCategories()){LinearLayout tile=col();tile.setGravity(Gravity.CENTER);tile.setPadding(9,12,9,12);tile.setBackground(shape(Color.WHITE,16,Color.rgb(215,229,218)));tile.addView(text(category[1].equalsIgnoreCase("Makanan")?"🍜":category[1].equalsIgnoreCase("Minuman")?"🥤":"▦",27,DARK,true));TextView label=text(category[1],12,DARK,true);label.setGravity(Gravity.CENTER);tile.addView(label);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.setMargins(3,6,3,0);cats.addView(tile,cp);tile.setOnClickListener(v->{selectedCategory=category[1];open("Kasir");});}content.addView(cats);
-        gap();content.addView(text("Menu & Produk",17,DARK,true));
-        List<String[]> products=database.getProducts();
-        if(products.isEmpty())card("Belum ada menu","Tambahkan produk beserta foto agar tampil di sini.",()->open("Produk"));
-        else{LinearLayout grid=row();grid.setGravity(Gravity.TOP);for(int i=0;i<Math.min(6,products.size());i++){if(i>0&&i%2==0){content.addView(grid);grid=row();grid.setGravity(Gravity.TOP);}LinearLayout.LayoutParams gp=new LinearLayout.LayoutParams(0,-2,1);gp.setMargins(4,6,4,0);grid.addView(dashboardProduct(products.get(i)),gp);}content.addView(grid);}
-        if(isAdmin()){
-            gap();content.addView(text("Ringkasan Hari Ini",17,DARK,true));
-            long[] today=database.getTodaySummary();long expenses=database.getTodayExpenses();long drawer=database.getTodayDrawerBalance();
-            LinearLayout first=row();first.addView(statCard("HASIL PENJUALAN",money(today[0]),"↗"),new LinearLayout.LayoutParams(0,-2,1));first.addView(statCard("PENGELUARAN",money(expenses),"−"),new LinearLayout.LayoutParams(0,-2,1));content.addView(first);
-            LinearLayout second=row();second.addView(statCard("SISA UANG LACI",money(drawer),"▣"),new LinearLayout.LayoutParams(0,-2,1));second.addView(statCard("TRANSAKSI HARI INI",String.valueOf(today[1]),"◷"),new LinearLayout.LayoutParams(0,-2,1));content.addView(second);
-            card("＋ Catat Pengeluaran","Pengeluaran hari ini: "+money(expenses),()->open("Pengeluaran"));
+        LinearLayout header=row();header.setPadding(14,15,14,15);GradientDrawable headBg=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{BLUE,NAVY});headBg.setCornerRadius(24);header.setBackground(headBg);
+        LinearLayout identity=col();identity.setGravity(Gravity.CENTER_VERTICAL);
+        if(store[3]!=null&&!store[3].trim().isEmpty()){ImageView logo=new ImageView(this);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);try{logo.setImageURI(Uri.parse(store[3]));}catch(Exception ignored){}LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(58,58);lp.rightMargin=10;identity.addView(logo,lp);}
+        TextView shop=text(store[0]==null||store[0].trim().isEmpty()?"Nama Usaha Anda":store[0],18,Color.WHITE,true);shop.setMaxLines(2);identity.addView(shop);identity.addView(text("Solusi Service HP Anda",11,Color.rgb(225,239,255),false));header.addView(identity,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout maker=col();maker.setGravity(Gravity.CENTER);maker.addView(text("LAYANAN",10,Color.rgb(205,226,255),true));maker.addView(text("SERVICE HP",15,Color.WHITE,true));maker.addView(text("PROFESIONAL",10,Color.rgb(205,226,255),true));header.addView(maker);content.addView(header);gap();
+        List<String[]> ready=database.getReadyServiceOrders();content.addView(text("Servis Selesai • Siap Diambil",18,Color.rgb(9,35,91),true));content.addView(text("Hanya unit yang sudah selesai diperbaiki dan hasil servisnya sudah diisi admin.",11,Color.rgb(95,112,145),false));
+        if(ready.isEmpty()){LinearLayout empty=col();empty.setGravity(Gravity.CENTER);empty.setPadding(18,28,18,28);empty.setBackground(shape(Color.WHITE,20,Color.rgb(205,220,248)));empty.addView(text("✓",34,GREEN_OK,true));TextView msg=text("Belum ada HP yang siap diambil",14,Color.rgb(9,35,91),true);msg.setGravity(Gravity.CENTER);empty.addView(msg);content.addView(empty);}
+        else{
+            LinearLayout carousel=col();carousel.setPadding(12,12,12,12);carousel.setBackground(shape(Color.WHITE,22,Color.rgb(183,210,250)));final int[] current={0};LinearLayout cardHolder=col();carousel.addView(cardHolder);
+            LinearLayout controls=row();TextView prev=text("‹",30,BLUE,true),dots=text("",12,BLUE,true),next=text("›",30,BLUE,true);prev.setGravity(Gravity.CENTER);next.setGravity(Gravity.CENTER);dots.setGravity(Gravity.CENTER);controls.addView(prev,new LinearLayout.LayoutParams(48,44));controls.addView(dots,new LinearLayout.LayoutParams(0,44,1));controls.addView(next,new LinearLayout.LayoutParams(48,44));carousel.addView(controls);content.addView(carousel);
+            Runnable show=()->{cardHolder.removeAllViews();String[] r=ready.get(current[0]);LinearLayout item=col();item.setPadding(8,8,8,8);LinearLayout top=row();TextView badge=text("✓ SIAP DIAMBIL",13,Color.WHITE,true);badge.setGravity(Gravity.CENTER);badge.setPadding(12,8,12,8);badge.setBackground(shape(GREEN_OK,18,0));top.addView(badge);TextView ticket=text(r[1],10,Color.rgb(90,108,143),true);ticket.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);top.addView(ticket,new LinearLayout.LayoutParams(0,-2,1));item.addView(top);
+                LinearLayout body=row();ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);photo.setBackground(shape(PALE,16,0));LinearLayout.LayoutParams photoLp=new LinearLayout.LayoutParams(108,138);photoLp.rightMargin=10;if(r[11]!=null&&!r[11].trim().isEmpty()){try{photo.setImageURI(Uri.parse(r[11]));}catch(Exception ignored){photo.setImageResource(android.R.drawable.ic_menu_camera);}}else{photo.setImageResource(android.R.drawable.ic_menu_camera);photo.setScaleType(ImageView.ScaleType.CENTER);}body.addView(photo,photoLp);
+                LinearLayout info=col();info.addView(text("Nama Pelanggan",10,Color.rgb(67,91,139),false));info.addView(text(r[2],14,Color.rgb(10,28,75),true));info.addView(text("Tipe HP",10,Color.rgb(67,91,139),false));info.addView(text((r[4]+" "+r[5]+" "+r[6]).trim(),12,Color.rgb(10,28,75),true));info.addView(text("Keluhan Awal",10,Color.rgb(67,91,139),false));info.addView(text(r[7],11,Color.rgb(10,28,75),true));info.addView(text("Hasil Perbaikan",10,GREEN_OK,true));info.addView(text(r[8],11,Color.rgb(10,28,75),true));body.addView(info,new LinearLayout.LayoutParams(0,-2,1));item.addView(body);cardHolder.addView(item);dots.setText("●   ".repeat(current[0]+1)+"○   ".repeat(ready.size()-current[0]-1));};
+            prev.setOnClickListener(v->{current[0]=(current[0]-1+ready.size())%ready.size();show.run();});next.setOnClickListener(v->{current[0]=(current[0]+1)%ready.size();show.run();});show.run();
+            if(ready.size()>1){final Handler h=new Handler(Looper.getMainLooper());final Runnable[] auto={null};auto[0]=()->{if(isFinishing()||isDestroyed())return;current[0]=(current[0]+1)%ready.size();show.run();h.postDelayed(auto[0],5000);};h.postDelayed(auto[0],5000);}
         }
-        card("Manajemen Servis HP","Terima unit, buat tiket, catat keluhan, diagnosa, teknisi, status pengerjaan, dan pembayaran.",()->open("Servis"));
-         card("Kasir Sparepart & Aksesori","Catat penjualan sparepart melalui transaksi kasir.",()->open("Kasir"));
-        if("admin".equals(currentUserRole))card("Kelola Produk & Foto Menu","Tambah, ubah, dan atur stok menu.",()->open("Produk"));
-        if(isAdmin())card("Catatan saldo laci","Lihat saldo, catat modal awal, kas masuk, kas keluar, dan riwayat laci.",()->open("Saldo Laci"));
+        gap();String[][] menus={{"⌂","Dashboard","Beranda"},{"▣","Data Servis","Servis"},{"♙","Pelanggan","Servis"},{"▥","Laporan","Laporan"},{"⚙","Pengaturan","Pengaturan"},{"♟","User Admin","Akun Kasir"},{"ⓘ","Tentang","Tentang Aplikasi"},{"⏻","Keluar","__EXIT__"}};
+        LinearLayout grid=row();grid.setGravity(Gravity.TOP);for(int i=0;i<menus.length;i++){if(i==4){content.addView(grid);grid=row();grid.setGravity(Gravity.TOP);}final String target=menus[i][2];LinearLayout tile=col();tile.setGravity(Gravity.CENTER);tile.setPadding(5,9,5,9);tile.setBackground(shape(Color.WHITE,17,Color.rgb(211,222,244)));int[] colors={BLUE,Color.rgb(123,43,220),Color.rgb(30,170,63),Color.rgb(255,132,18),Color.rgb(0,164,185),Color.rgb(242,48,91),Color.rgb(113,55,230),Color.rgb(231,43,43)};TextView icon=text(menus[i][0],27,colors[i],true);icon.setGravity(Gravity.CENTER);tile.addView(icon);TextView label=text(menus[i][1],12,Color.rgb(10,24,75),true);label.setGravity(Gravity.CENTER);tile.addView(label);LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(0,92,1);mp.setMargins(3,4,3,4);grid.addView(tile,mp);tile.setOnClickListener(v->{if("__EXIT__".equals(target)){new AlertDialog.Builder(this).setMessage("Keluar dari akun?").setNegativeButton("Batal",null).setPositiveButton("Keluar",(d,w)->showAuth(false)).show();}else open(target);});}content.addView(grid);
+        long[] today=database.getTodaySummary();LinearLayout summary=row();summary.setPadding(12,14,12,14);summary.setBackground(shape(Color.rgb(229,238,255),18,Color.rgb(208,222,251)));summary.addView(text("✓ Servis Selesai Hari Ini: "+today[1]+" Unit",11,BLUE,true),new LinearLayout.LayoutParams(0,-2,1));summary.addView(text("✓ Siap Diambil: "+ready.size()+" Unit",11,Color.rgb(24,147,45),true),new LinearLayout.LayoutParams(0,-2,1));content.addView(summary);
     }
-        private View dashboardProduct(String[] p){
+    private View dashboardProduct(String[] p){
         LinearLayout c=col();c.setPadding(8,8,8,10);c.setBackground(shape(Color.WHITE,18,Color.rgb(215,229,218)));
         ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);photo.setBackground(shape(Color.rgb(235,241,229),14,0));
         LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,112);c.addView(photo,ip);
@@ -413,15 +413,15 @@ public class MainActivity extends Activity {
     }
     private void serviceOrderForm(){
         LinearLayout f=col();
-        EditText customer=field("Nama pelanggan *"),phone=field("Nomor WhatsApp / HP *"),device=field("Jenis perangkat (HP / Tablet)"),brand=field("Merek perangkat"),model=field("Model perangkat"),imei=field("IMEI / Serial (opsional)"),complaint=field("Keluhan pelanggan *"),diagnosis=field("Hasil pemeriksaan awal"),technician=field("Nama teknisi"),fee=field("Biaya jasa servis"),parts=field("Estimasi biaya sparepart"),deposit=field("Uang muka / DP"),warranty=field("Garansi servis (hari)"),notes=field("Catatan tambahan");
-        EditText[] fields={customer,phone,device,brand,model,imei,complaint,diagnosis,technician,fee,parts,deposit,warranty,notes};for(EditText e:fields)f.addView(e);
+        selectedServicePhoto="";EditText customer=field("Nama pelanggan *"),phone=field("Nomor WhatsApp / HP *"),device=field("Jenis perangkat (HP / Tablet)"),brand=field("Merek perangkat"),model=field("Model perangkat"),imei=field("IMEI / Serial (opsional)"),complaint=field("Keluhan pelanggan *"),diagnosis=field("Hasil pemeriksaan awal"),technician=field("Nama teknisi"),fee=field("Biaya jasa servis"),parts=field("Estimasi biaya sparepart"),deposit=field("Uang muka / DP"),warranty=field("Garansi servis (hari)"),notes=field("Catatan tambahan");
+        EditText[] fields={customer,phone,device,brand,model,imei,complaint,diagnosis,technician,fee,parts,deposit,warranty,notes};for(EditText e:fields)f.addView(e);Button photoPick=new Button(this);photoPick.setText("Pilih Foto HP Pelanggan");photoPick.setAllCaps(false);f.addView(photoPick);photoPick.setOnClickListener(v->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");startActivityForResult(pick,109);});
         device.setText("HP");fee.setInputType(2);parts.setInputType(2);deposit.setInputType(2);warranty.setInputType(2);
         ScrollView sc=new ScrollView(this);sc.addView(f);
         new AlertDialog.Builder(this).setTitle("Terima Unit Servis").setView(sc).setNegativeButton("Batal",null).setPositiveButton("Simpan Tiket",(d,w)->{
             try{
                 if(customer.getText().toString().trim().isEmpty()||phone.getText().toString().trim().isEmpty()||complaint.getText().toString().trim().isEmpty())throw new Exception("Nama pelanggan, nomor HP, dan keluhan wajib diisi.");
                 String ticket="SRV-"+new SimpleDateFormat("yyMMdd-HHmmss",Locale.US).format(new Date());
-                long id=database.createServiceOrder(ticket,customer.getText().toString(),phone.getText().toString(),device.getText().toString(),brand.getText().toString(),model.getText().toString(),imei.getText().toString(),complaint.getText().toString(),diagnosis.getText().toString(),technician.getText().toString(),val(fee),val(parts),val(deposit),(int)val(warranty),notes.getText().toString());
+                long id=database.createServiceOrder(ticket,customer.getText().toString(),phone.getText().toString(),device.getText().toString(),brand.getText().toString(),model.getText().toString(),imei.getText().toString(),complaint.getText().toString(),diagnosis.getText().toString(),technician.getText().toString(),val(fee),val(parts),val(deposit),(int)val(warranty),notes.getText().toString(),selectedServicePhoto);
                 if(id<0)throw new Exception("Tiket gagal disimpan. Periksa data dan pastikan DP tidak melebihi total tagihan.");
                 msg("Tiket servis berhasil dibuat: "+ticket);render();
             }catch(Exception e){msg(e.getMessage()==null?"Data tidak valid.":e.getMessage());}
@@ -433,10 +433,10 @@ public class MainActivity extends Activity {
         new AlertDialog.Builder(this).setTitle("Detail Tiket Servis").setMessage(detail).setNeutralButton("Ubah Status",(d,w)->serviceOrderStatusDialog(r)).setPositiveButton("Catat Pembayaran",(d,w)->serviceOrderPaymentDialog(r)).setNegativeButton("Tutup",null).show();
     }
     private void serviceOrderStatusDialog(String[] r){
-        String[] statuses={"DITERIMA","DIPERIKSA","MENUNGGU SPAREPART","DALAM PENGERJAAN","SELESAI","DIAMBIL","BATAL"};
+        String[] statuses={"DITERIMA","DIPERIKSA","MENUNGGU SPAREPART","DALAM PENGERJAAN","SIAP DIAMBIL","SUDAH DIAMBIL","BATAL"};
         new AlertDialog.Builder(this).setTitle("Perbarui Status Servis").setItems(statuses,(d,w)->{
             EditText diagnosis=field("Diagnosa / catatan teknisi");diagnosis.setText(r[9]);EditText tech=field("Nama teknisi");tech.setText(r[10]);LinearLayout box=col();box.addView(diagnosis);box.addView(tech);
-            new AlertDialog.Builder(this).setTitle(statuses[w]).setView(box).setNegativeButton("Batal",null).setPositiveButton("Simpan",(x,y)->{database.updateServiceOrderStatus(Long.parseLong(r[0]),statuses[w],diagnosis.getText().toString(),tech.getText().toString());render();}).show();
+            new AlertDialog.Builder(this).setTitle(statuses[w]).setView(box).setNegativeButton("Batal",null).setPositiveButton("Simpan",(x,y)->{if("SIAP DIAMBIL".equals(statuses[w])&&diagnosis.getText().toString().trim().isEmpty()){msg("Hasil perbaikan wajib diisi sebelum status SIAP DIAMBIL.");return;}if(!database.updateServiceOrderStatus(Long.parseLong(r[0]),statuses[w],diagnosis.getText().toString(),tech.getText().toString())){msg("Status gagal disimpan. Pastikan hasil perbaikan sudah diisi.");return;}render();}).show();
         }).show();
     }
     private void serviceOrderPaymentDialog(String[] r){
@@ -794,6 +794,7 @@ public class MainActivity extends Activity {
             }else{activeBarcodeField=null;}
             return;
         }
+        if(request==109&&result==RESULT_OK&&data!=null&&data.getData()!=null){Uri photo=data.getData();try{selectedServicePhoto=copyImageToAppStorage(photo).toString();msg("Foto HP pelanggan berhasil dipilih.");}catch(Exception e){msg("Gagal menyimpan foto HP: "+e.getMessage());}return;}
         if(request==107&&result==RESULT_OK&&data!=null&&data.getData()!=null){
             Uri logo=data.getData();try{getContentResolver().takePersistableUriPermission(logo,Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
             try{selectedStoreLogo=copyImageToAppStorage(logo).toString();if(storeLogoPreview!=null)storeLogoPreview.setImageURI(Uri.parse(selectedStoreLogo));msg("Logo dipilih. Tekan Simpan Identitas Toko untuk menyimpan.");}catch(Exception e){msg("Gagal menyimpan foto logo: "+e.getMessage());}return;
