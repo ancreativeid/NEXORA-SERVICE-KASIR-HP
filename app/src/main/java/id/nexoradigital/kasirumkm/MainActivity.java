@@ -1021,20 +1021,39 @@ public class MainActivity extends Activity {
     }
     private void userManagement(){
         if(!"admin".equals(currentUserRole)){msg("Akses ditolak. Hanya Admin yang dapat mengelola akun kasir.");back();return;}
-        title("Kelola Akun Kasir","Tambahkan akun kasir untuk karyawan.");
-        button("＋ Tambah Akun Kasir",()->createCashierDialog());
+        title("Kelola Akun Kasir","Kelola akses karyawan. Setiap akun ditampilkan dalam kotak terpisah.");
+        LinearLayout addBody=col();addBody.addView(text("Buat username dan password khusus untuk setiap karyawan.",12,MUTED,false));
+        Button add=new Button(this);add.setText("＋ TAMBAH AKUN KASIR");add.setAllCaps(false);add.setTextColor(Color.WHITE);add.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(0,84,190)));add.setOnClickListener(v->createCashierDialog());
+        LinearLayout.LayoutParams addLp=new LinearLayout.LayoutParams(-1,-2);addLp.topMargin=9;addBody.addView(add,addLp);
+        addProductFormCard(content,"＋ TAMBAH AKUN KASIR",addBody);
+        int count=0;
         for(String[] u:database.getUsers()){
-            boolean active="1".equals(u[4]);
-            card(u[2]+" • "+u[3].toUpperCase(),"Username: "+u[1]+"\nStatus: "+(active?"Aktif":"Nonaktif"),null);
-            if(!u[1].equals(currentUsername))button((active?"Nonaktifkan ":"Aktifkan ")+u[2],()->new AlertDialog.Builder(this).setMessage("Ubah status akun "+u[1]+"?").setNegativeButton("Batal",null).setPositiveButton("Ya",(d,w)->{database.setUserActive(Long.parseLong(u[0]),!active);render();}).show());
+            count++;boolean active="1".equals(u[4]);
+            LinearLayout body=col();
+            LinearLayout top=row();TextView badge=text(active?"● AKTIF":"● NONAKTIF",11,active?Color.rgb(0,130,75):Color.rgb(180,75,65),true);top.addView(badge);
+            TextView role=text("KARYAWAN / KASIR",10,MUTED,true);role.setGravity(Gravity.RIGHT);top.addView(role,new LinearLayout.LayoutParams(0,-2,1));body.addView(top);
+            body.addView(text(u[2],16,DARK,true));
+            body.addView(text("Username: "+u[1],12,MUTED,false));
+            body.addView(text("Hak akses: "+u[3].toUpperCase(Locale.ROOT),11,MUTED,false));
+            if(u[1].equals(currentUsername))body.addView(text("Akun yang sedang digunakan — status tidak dapat diubah dari sesi ini.",11,Color.rgb(0,84,190),true));
+            else{
+                Button toggle=new Button(this);toggle.setText(active?"NONAKTIFKAN AKUN":"AKTIFKAN AKUN");toggle.setAllCaps(false);toggle.setTextColor(Color.WHITE);toggle.setBackgroundTintList(android.content.res.ColorStateList.valueOf(active?Color.rgb(190,65,65):Color.rgb(0,125,85)));
+                toggle.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Ubah Status Akun").setMessage("Apakah Anda yakin ingin "+(active?"menonaktifkan":"mengaktifkan")+" akun "+u[1]+"?").setNegativeButton("Batal",null).setPositiveButton("Ya",(d,w)->{database.setUserActive(Long.parseLong(u[0]),!active);render();}).show());
+                LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=8;body.addView(toggle,tp);
+            }
+            addProductFormCard(content,"AKUN "+count,body);
         }
+        if(count==0)card("Belum Ada Akun Kasir","Tekan Tambah Akun Kasir untuk membuat akun karyawan pertama.",null);
     }
     private void createCashierDialog(){
         if(!"admin".equals(currentUserRole)){msg("Akses ditolak. Hanya Admin yang dapat menambah akun kasir.");return;}
-        LinearLayout form=col();EditText username=field("Username (minimal 3 karakter)"),name=field("Nama kasir"),password=field("Password (minimal 6 karakter)"),confirm=field("Ulangi password");
+        LinearLayout form=col();form.setPadding(4,4,4,4);
+        EditText username=field("Username (minimal 3 karakter)"),name=field("Nama lengkap kasir"),password=field("Password (minimal 6 karakter)"),confirm=field("Ulangi password");
         password.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);confirm.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        form.addView(username);form.addView(name);form.addView(password);form.addView(confirm);
-        new AlertDialog.Builder(this).setTitle("Tambah Akun Kasir").setView(form).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{
+        addProductFormCard(form,"IDENTITAS LOGIN",username);addProductFormCard(form,"NAMA KARYAWAN",name);
+        addProductFormCard(form,"BUAT PASSWORD",password);addProductFormCard(form,"KONFIRMASI PASSWORD",confirm);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(form);
+        new AlertDialog.Builder(this).setTitle("Tambah Akun Kasir").setView(scroll).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{
             String pw=password.getText().toString();
             if(!pw.equals(confirm.getText().toString())){msg("Konfirmasi password tidak sama.");return;}
             if(!database.createUser(username.getText().toString(),name.getText().toString(),pw,"cashier")){msg("Gagal membuat akun. Periksa data atau username sudah digunakan.");return;}
@@ -1062,10 +1081,16 @@ public class MainActivity extends Activity {
             storeLogoPreview=new ImageView(this);storeLogoPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);storeLogoPreview.setBackground(shape(Color.rgb(247,246,237),14,0));
             logoBox.addView(storeLogoPreview,new LinearLayout.LayoutParams(116,116));
             if(!selectedStoreLogo.isEmpty())try{storeLogoPreview.setImageURI(Uri.parse(selectedStoreLogo));}catch(Exception ignored){}else storeLogoPreview.setImageResource(android.R.drawable.ic_menu_gallery);
-            TextView hint=text("Logo usaha (opsional)",12,MUTED,true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-2,-2);hp.topMargin=8;logoBox.addView(hint,hp);content.addView(logoBox);
-            button("Pilih Logo dari Galeri",()->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");startActivityForResult(pick,107);});
-            EditText n=field("Nama toko / usaha"),a=field("Alamat lengkap toko"),p=field("Nomor WhatsApp / telepon");n.setText(st[0]);a.setText(st[1]);p.setText(st[2]);a.setSingleLine(false);a.setMinLines(2);a.setGravity(Gravity.TOP|Gravity.START);content.addView(n);content.addView(a);content.addView(p);
-            button("Simpan Identitas Toko",()->{if(n.getText().toString().trim().isEmpty()){msg("Nama toko wajib diisi.");return;}database.saveStore(n.getText().toString().trim(),a.getText().toString().trim(),p.getText().toString().trim(),selectedStoreLogo);msg("Identitas toko dan logo berhasil disimpan.");});
+            TextView hint=text("Logo usaha (opsional)",12,MUTED,true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-2,-2);hp.topMargin=8;logoBox.addView(hint,hp);
+            addProductFormCard(content,"LOGO TOKO",logoBox);
+            LinearLayout logoAction=col();logoAction.addView(text("Gunakan logo yang jelas agar mudah dikenali pada struk pelanggan.",11,MUTED,false));
+            Button chooseLogo=new Button(this);chooseLogo.setText("PILIH LOGO DARI GALERI");chooseLogo.setAllCaps(false);chooseLogo.setOnClickListener(v->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");startActivityForResult(pick,107);});logoAction.addView(chooseLogo);addProductFormCard(content,"FOTO / IDENTITAS VISUAL",logoAction);
+            EditText n=field("Nama toko / usaha"),a=field("Alamat lengkap toko"),p=field("Nomor WhatsApp / telepon");n.setText(st[0]);a.setText(st[1]);p.setText(st[2]);a.setSingleLine(false);a.setMinLines(2);a.setGravity(Gravity.TOP|Gravity.START);
+            addProductFormCard(content,"NAMA TOKO / USAHA",n);addProductFormCard(content,"ALAMAT TOKO",a);addProductFormCard(content,"NOMOR WHATSAPP / TELEPON",p);
+            LinearLayout saveBox=col();saveBox.addView(text("Pastikan nama toko dan nomor telepon sudah benar sebelum disimpan.",11,MUTED,false));
+            Button saveStore=new Button(this);saveStore.setText("SIMPAN IDENTITAS TOKO");saveStore.setAllCaps(false);saveStore.setTextColor(Color.WHITE);saveStore.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(0,84,190)));
+            saveStore.setOnClickListener(v->{if(n.getText().toString().trim().isEmpty()){msg("Nama toko wajib diisi.");return;}database.saveStore(n.getText().toString().trim(),a.getText().toString().trim(),p.getText().toString().trim(),selectedStoreLogo);msg("Identitas toko dan logo berhasil disimpan.");});
+            saveBox.addView(saveStore);addProductFormCard(content,"SIMPAN PERUBAHAN",saveBox);
             card("Catatan","Logo akan dicetak di bagian atas struk. Gunakan gambar logo yang jelas.",null);
         }else if(currentPage.equals("Printer Bluetooth")){
             title("Printer Thermal","Hubungkan printer Bluetooth Classic yang mendukung ESC/POS. Target utama: thermal 58 mm.");
