@@ -459,9 +459,20 @@ public class MainActivity extends Activity {
         List<String[]> ps=database.getProducts();if(ps.isEmpty()){msg("Tambahkan produk terlebih dahulu.");return;}
         String[] names=new String[ps.size()];for(int i=0;i<ps.size();i++)names[i]=ps.get(i)[1]+" (stok "+ps.get(i)[6]+")";
         new AlertDialog.Builder(this).setTitle("Pilih barang").setItems(names,(d,w)->{
-            EditText qty=field("Jumlah");AutoCompleteTextView reason=new AutoCompleteTextView(this);reason.setHint("Pilih jenis barang");reason.setTextSize(14);reason.setPadding(14,13,14,13);reason.setBackground(shape(Color.WHITE,14,Color.rgb(211,222,244)));reason.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,new String[]{"Retur","Rusak","Pemakaian sendiri"}));reason.setThreshold(1);EditText notes=field("Keterangan pemeriksaan"),invoice=field("Kode invoice (jika ada)"),examiner=field("Nama pemeriksa");
-            LinearLayout f=col();f.addView(qty);f.addView(reason);f.addView(notes);f.addView(invoice);f.addView(examiner);
-            new AlertDialog.Builder(this).setTitle(names[w]).setView(f).setNegativeButton("Batal",null).setPositiveButton("Kirim untuk Persetujuan",(x,y)->{try{int count=(int)val(qty);String why=reason.getText().toString().trim();if(count<=0||why.isEmpty()||examiner.getText().toString().trim().isEmpty())throw new Exception("Jumlah, jenis, dan nama pemeriksa wajib diisi.");long id=database.submitUnfitGoods(Long.parseLong(ps.get(w)[0]),ps.get(w)[1],count,why,notes.getText().toString(),invoice.getText().toString(),currentUserName,examiner.getText().toString());if(id<0)throw new Exception("Data gagal disimpan.");msg("Data tersimpan dengan status MENUNGGU. Stok belum berubah sampai disetujui Admin.");render();}catch(Exception e){msg(e.getMessage());}}).show();
+            EditText qty=field("Masukkan jumlah barang");
+            AutoCompleteTextView reason=new AutoCompleteTextView(this);reason.setHint("Pilih jenis pemeriksaan");reason.setTextSize(14);reason.setPadding(14,13,14,13);reason.setBackground(shape(Color.WHITE,14,Color.rgb(211,222,244)));reason.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,new String[]{"Retur","Rusak","Pemakaian sendiri"}));reason.setThreshold(1);
+            EditText notes=field("Jelaskan kondisi atau alasan barang tidak layak jual");
+            EditText invoice=field("Masukkan kode invoice (opsional)");
+            EditText examiner=field("Masukkan nama pemeriksa");
+            LinearLayout f=col();f.setPadding(4,6,4,4);
+            addProductFormCard(f,"① BARANG DIPERIKSA",text(names[w],14,DARK,true));
+            addProductFormCard(f,"② JUMLAH BARANG",qty);
+            addProductFormCard(f,"③ JENIS PEMERIKSAAN",reason);
+            addProductFormCard(f,"④ KETERANGAN PEMERIKSAAN",notes);
+            addProductFormCard(f,"⑤ KODE INVOICE (OPSIONAL)",invoice);
+            addProductFormCard(f,"⑥ NAMA PEMERIKSA",examiner);
+            ScrollView formScroll=new ScrollView(this);formScroll.setFillViewport(false);formScroll.addView(f);
+            new AlertDialog.Builder(this).setTitle("Form Pemeriksaan Barang").setView(formScroll).setNegativeButton("Batal",null).setPositiveButton("Kirim untuk Persetujuan",(x,y)->{try{int count=(int)val(qty);String why=reason.getText().toString().trim();if(count<=0||why.isEmpty()||examiner.getText().toString().trim().isEmpty())throw new Exception("Jumlah, jenis, dan nama pemeriksa wajib diisi.");long id=database.submitUnfitGoods(Long.parseLong(ps.get(w)[0]),ps.get(w)[1],count,why,notes.getText().toString(),invoice.getText().toString(),currentUserName,examiner.getText().toString());if(id<0)throw new Exception("Data gagal disimpan.");msg("Data tersimpan dengan status MENUNGGU. Stok belum berubah sampai disetujui Admin.");render();}catch(Exception e){msg(e.getMessage());}}).show();
         }).show();
     }
 
