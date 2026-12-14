@@ -451,13 +451,45 @@ public class MainActivity extends Activity {
     private void cardInto(LinearLayout parent,String heading,String detail,Runnable action){
         LinearLayout c=col();c.setPadding(14,13,14,13);c.setBackground(shape(Color.WHITE,18,Color.rgb(211,222,244)));c.addView(text(heading,15,DARK,true));c.addView(text(detail,12,MUTED,false));c.setOnClickListener(v->action.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=8;parent.addView(c,p);
     }
+    private LinearLayout serviceFormSection(LinearLayout parent,String heading,String subtitle){
+        LinearLayout section=col();section.setPadding(13,12,13,13);section.setBackground(shape(Color.WHITE,18,Color.rgb(190,211,246)));
+        section.addView(text(heading,14,DARK,true));
+        if(subtitle!=null&&!subtitle.isEmpty()){TextView sub=text(subtitle,11,MUTED,false);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=3;section.addView(sub,sp);}
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=10;parent.addView(section,lp);return section;
+    }
+    private void serviceFormField(LinearLayout section,EditText input){
+        input.setSingleLine(true);input.setTextColor(DARK);input.setHintTextColor(MUTED);input.setPadding(12,8,12,8);
+        input.setBackground(shape(Color.rgb(247,250,255),12,Color.rgb(211,226,250)));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=8;section.addView(input,lp);
+    }
+    private void serviceFormMultiline(EditText input){
+        input.setSingleLine(false);input.setMinLines(2);input.setMaxLines(4);input.setGravity(Gravity.TOP|Gravity.START);
+    }
     private void serviceOrderForm(){
-        LinearLayout f=col();
-        selectedServicePhoto="";EditText customer=field("Nama pelanggan *"),phone=field("Nomor WhatsApp / HP *"),device=field("Jenis perangkat (HP / Tablet)"),brand=field("Merek perangkat"),model=field("Model perangkat"),imei=field("IMEI / Serial (opsional)"),complaint=field("Keluhan pelanggan *"),diagnosis=field("Hasil pemeriksaan awal"),technician=field("Nama teknisi"),fee=field("Biaya jasa servis"),parts=field("Estimasi biaya sparepart"),deposit=field("Uang muka / DP"),warranty=field("Garansi servis (hari)"),notes=field("Catatan tambahan");
-        EditText[] fields={customer,phone,device,brand,model,imei,complaint,diagnosis,technician,fee,parts,deposit,warranty,notes};for(EditText e:fields)f.addView(e);Button photoPick=new Button(this);photoPick.setText("Pilih Foto HP Pelanggan");photoPick.setAllCaps(false);f.addView(photoPick);photoPick.setOnClickListener(v->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");startActivityForResult(pick,109);});
-        device.setText("HP");fee.setInputType(2);parts.setInputType(2);deposit.setInputType(2);warranty.setInputType(2);
-        ScrollView sc=new ScrollView(this);sc.addView(f);
-        new AlertDialog.Builder(this).setTitle("Terima Unit Servis").setView(sc).setNegativeButton("Batal",null).setPositiveButton("Simpan Tiket",(d,w)->{
+        LinearLayout f=col();f.setPadding(12,6,12,12);selectedServicePhoto="";
+        EditText customer=field("Nama pelanggan *"),phone=field("Nomor WhatsApp / HP *");
+        EditText device=field("Jenis perangkat (HP / Tablet)"),brand=field("Merek perangkat"),model=field("Model perangkat"),imei=field("IMEI / Serial (opsional)");
+        EditText complaint=field("Keluhan pelanggan *"),diagnosis=field("Hasil pemeriksaan awal"),technician=field("Nama teknisi");
+        EditText fee=field("Biaya jasa servis"),parts=field("Estimasi biaya sparepart"),deposit=field("Uang muka / DP");
+        EditText warranty=field("Garansi servis (hari)"),notes=field("Catatan tambahan");
+        LinearLayout customerBox=serviceFormSection(f,"1. DATA PELANGGAN","Identitas pemilik unit yang melakukan servis.");
+        serviceFormField(customerBox,customer);serviceFormField(customerBox,phone);
+        LinearLayout deviceBox=serviceFormSection(f,"2. DATA UNIT / PERANGKAT","Informasi HP atau tablet yang diterima.");
+        serviceFormField(deviceBox,device);serviceFormField(deviceBox,brand);serviceFormField(deviceBox,model);serviceFormField(deviceBox,imei);
+        LinearLayout issueBox=serviceFormSection(f,"3. KELUHAN & PEMERIKSAAN","Catat kondisi awal unit sebelum dikerjakan.");
+        serviceFormMultiline(complaint);serviceFormMultiline(diagnosis);serviceFormField(issueBox,complaint);serviceFormField(issueBox,diagnosis);serviceFormField(issueBox,technician);
+        LinearLayout costBox=serviceFormSection(f,"4. BIAYA & UANG MUKA","Masukkan nominal angka tanpa titik atau simbol rupiah.");
+        fee.setInputType(2);parts.setInputType(2);deposit.setInputType(2);
+        serviceFormField(costBox,fee);serviceFormField(costBox,parts);serviceFormField(costBox,deposit);
+        LinearLayout warrantyBox=serviceFormSection(f,"5. GARANSI & CATATAN","Lengkapi ketentuan garansi dan informasi tambahan.");
+        warranty.setInputType(2);serviceFormField(warrantyBox,warranty);serviceFormMultiline(notes);serviceFormField(warrantyBox,notes);
+        LinearLayout photoBox=serviceFormSection(f,"6. FOTO KONDISI UNIT","Tambahkan foto unit saat diterima sebagai dokumentasi.");
+        Button photoPick=new Button(this);photoPick.setText("＋ PILIH FOTO HP PELANGGAN");photoPick.setAllCaps(false);photoPick.setTextColor(Color.WHITE);photoPick.setBackgroundTintList(android.content.res.ColorStateList.valueOf(GREEN));
+        photoBox.addView(photoPick,new LinearLayout.LayoutParams(-1,-2));
+        photoPick.setOnClickListener(v->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");startActivityForResult(pick,109);});
+        device.setText("HP");
+        ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.addView(f);
+        new AlertDialog.Builder(this).setTitle("Terima Unit Servis").setView(sc,0,0,0,0).setNegativeButton("Batal",null).setPositiveButton("Simpan Tiket",(d,w)->{
             try{
                 if(customer.getText().toString().trim().isEmpty()||phone.getText().toString().trim().isEmpty()||complaint.getText().toString().trim().isEmpty())throw new Exception("Nama pelanggan, nomor HP, dan keluhan wajib diisi.");
                 String ticket="SRV-"+new SimpleDateFormat("yyMMdd-HHmmss",Locale.US).format(new Date());
