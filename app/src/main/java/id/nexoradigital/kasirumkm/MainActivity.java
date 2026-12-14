@@ -1104,23 +1104,54 @@ public class MainActivity extends Activity {
     private void settingsSubpage(){
         if(!requireAdmin("Pengaturan toko dan printer"))return;
         if(currentPage.equals("Identitas Toko")){
-            title("Identitas Toko","Logo dan informasi ini akan tampil pada struk pelanggan.");
-            String[] st=database.getStore();selectedStoreLogo=st[3]==null?"":st[3];
-            LinearLayout logoBox=col();logoBox.setGravity(Gravity.CENTER);logoBox.setPadding(14,14,14,14);logoBox.setBackground(shape(Color.WHITE,20,Color.rgb(211,222,244)));
-            storeLogoPreview=new ImageView(this);storeLogoPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);storeLogoPreview.setBackground(shape(Color.rgb(247,246,237),14,0));
-            logoBox.addView(storeLogoPreview,new LinearLayout.LayoutParams(116,116));
-            if(!selectedStoreLogo.isEmpty())try{storeLogoPreview.setImageURI(Uri.parse(selectedStoreLogo));}catch(Exception ignored){}else storeLogoPreview.setImageResource(android.R.drawable.ic_menu_gallery);
-            TextView hint=text("Logo usaha (opsional)",12,MUTED,true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-2,-2);hp.topMargin=8;logoBox.addView(hint,hp);
-            addProductFormCard(content,"LOGO TOKO",logoBox);
-            LinearLayout logoAction=col();logoAction.addView(text("Gunakan logo yang jelas agar mudah dikenali pada struk pelanggan.",11,MUTED,false));
-            Button chooseLogo=new Button(this);chooseLogo.setText("PILIH LOGO DARI GALERI");chooseLogo.setAllCaps(false);chooseLogo.setOnClickListener(v->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");startActivityForResult(pick,107);});logoAction.addView(chooseLogo);addProductFormCard(content,"FOTO / IDENTITAS VISUAL",logoAction);
-            EditText n=field("Nama toko / usaha"),a=field("Alamat lengkap toko"),p=field("Nomor WhatsApp / telepon");n.setText(st[0]);a.setText(st[1]);p.setText(st[2]);a.setSingleLine(false);a.setMinLines(2);a.setGravity(Gravity.TOP|Gravity.START);
-            addProductFormCard(content,"NAMA TOKO / USAHA",n);addProductFormCard(content,"ALAMAT TOKO",a);addProductFormCard(content,"NOMOR WHATSAPP / TELEPON",p);
-            LinearLayout saveBox=col();saveBox.addView(text("Pastikan nama toko dan nomor telepon sudah benar sebelum disimpan.",11,MUTED,false));
-            Button saveStore=new Button(this);saveStore.setText("SIMPAN IDENTITAS TOKO");saveStore.setAllCaps(false);saveStore.setTextColor(Color.WHITE);saveStore.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(0,84,190)));
-            saveStore.setOnClickListener(v->{if(n.getText().toString().trim().isEmpty()){msg("Nama toko wajib diisi.");return;}database.saveStore(n.getText().toString().trim(),a.getText().toString().trim(),p.getText().toString().trim(),selectedStoreLogo);msg("Identitas toko dan logo berhasil disimpan.");});
-            saveBox.addView(saveStore);addProductFormCard(content,"SIMPAN PERUBAHAN",saveBox);
-            card("Catatan","Logo akan dicetak di bagian atas struk. Gunakan gambar logo yang jelas.",null);
+            title("Identitas Toko","Atur informasi usaha yang akan ditampilkan pada struk pelanggan.");
+            String[] st=database.getStore();
+            selectedStoreLogo=st[3]==null?"":st[3];
+            EditText n=field("Masukkan nama toko / usaha");
+            EditText a=field("Masukkan alamat lengkap toko");
+            EditText p=field("Masukkan nomor WhatsApp / telepon");
+            n.setText(st[0]);a.setText(st[1]);p.setText(st[2]);
+            a.setSingleLine(false);a.setMinLines(3);a.setGravity(Gravity.TOP|Gravity.START);a.setPadding(14,13,14,13);
+            p.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
+
+            LinearLayout logoSection=col();logoSection.setGravity(Gravity.CENTER);logoSection.setPadding(14,14,14,14);
+            logoSection.setBackground(shape(BG,16,Color.rgb(211,222,244)));
+            storeLogoPreview=new ImageView(this);storeLogoPreview.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            storeLogoPreview.setBackground(shape(Color.WHITE,16,Color.rgb(220,230,246)));
+            logoSection.addView(storeLogoPreview,new LinearLayout.LayoutParams(124,124));
+            if(!selectedStoreLogo.isEmpty()){
+                try{storeLogoPreview.setImageURI(Uri.parse(selectedStoreLogo));}
+                catch(Exception ignored){storeLogoPreview.setImageResource(android.R.drawable.ic_menu_gallery);}
+            }else storeLogoPreview.setImageResource(android.R.drawable.ic_menu_gallery);
+            TextView logoHint=text("Gunakan logo yang jelas dan mudah dikenali.",11,MUTED,false);logoHint.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams logoHintLp=new LinearLayout.LayoutParams(-1,-2);logoHintLp.topMargin=9;logoSection.addView(logoHint,logoHintLp);
+            Button chooseLogo=new Button(this);chooseLogo.setText("PILIH LOGO DARI GALERI");chooseLogo.setAllCaps(false);
+            chooseLogo.setOnClickListener(v->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");startActivityForResult(pick,107);});
+            LinearLayout.LayoutParams chooseLp=new LinearLayout.LayoutParams(-1,-2);chooseLp.topMargin=10;logoSection.addView(chooseLogo,chooseLp);
+            addProductFormCard(content,"① LOGO / IDENTITAS VISUAL",logoSection);
+
+            LinearLayout dataSection=col();
+            dataSection.addView(text("Nama ini menjadi identitas utama usaha pada struk.",11,MUTED,false));
+            LinearLayout.LayoutParams nameLp=new LinearLayout.LayoutParams(-1,-2);nameLp.topMargin=7;dataSection.addView(n,nameLp);
+            LinearLayout.LayoutParams addressLp=new LinearLayout.LayoutParams(-1,-2);addressLp.topMargin=10;dataSection.addView(a,addressLp);
+            LinearLayout.LayoutParams phoneLp=new LinearLayout.LayoutParams(-1,-2);phoneLp.topMargin=10;dataSection.addView(p,phoneLp);
+            addProductFormCard(content,"② INFORMASI TOKO",dataSection);
+
+            LinearLayout info=col();info.setPadding(12,11,12,11);info.setBackground(shape(Color.rgb(232,241,255),14,0));
+            info.addView(text("PERHATIAN",11,Color.rgb(0,84,190),true));
+            TextView infoText=text("Periksa kembali nama, alamat, dan nomor kontak. Logo serta informasi toko akan digunakan pada tampilan dan cetakan struk.",12,DARK,false);
+            LinearLayout.LayoutParams infoTextLp=new LinearLayout.LayoutParams(-1,-2);infoTextLp.topMargin=5;info.addView(infoText,infoTextLp);
+            addProductFormCard(content,"③ PETUNJUK",info);
+
+            LinearLayout saveBox=col();saveBox.setPadding(4,2,4,2);
+            Button saveStore=new Button(this);saveStore.setText("SIMPAN IDENTITAS TOKO");saveStore.setAllCaps(false);
+            saveStore.setTextColor(Color.WHITE);saveStore.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(0,84,190)));
+            saveStore.setOnClickListener(v->{
+                if(n.getText().toString().trim().isEmpty()){msg("Nama toko wajib diisi.");n.requestFocus();return;}
+                database.saveStore(n.getText().toString().trim(),a.getText().toString().trim(),p.getText().toString().trim(),selectedStoreLogo);
+                msg("Identitas toko dan logo berhasil disimpan.");
+            });
+            saveBox.addView(saveStore);addProductFormCard(content,"④ SIMPAN PERUBAHAN",saveBox);
         }else if(currentPage.equals("Printer Bluetooth")){
             title("Printer Thermal","Hubungkan printer Bluetooth Classic yang mendukung ESC/POS. Target utama: thermal 58 mm.");
             String savedMac=getPrinterPreferences().getString("mac","");
