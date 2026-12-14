@@ -537,9 +537,9 @@ public class MainActivity extends Activity {
     private void serviceOrderDetail(long id){
         String[] r=database.getServiceOrder(id);if(r==null){msg("Tiket tidak ditemukan.");return;}
         List<String[]> used=database.getServiceParts(id);
-        StringBuilder detail=new StringBuilder("TIKET: "+r[1]+"\\nPelanggan: "+r[2]+"\\nWhatsApp: "+r[3]+"\\nPerangkat: "+r[4]+" "+r[5]+" "+r[6]+"\\nIMEI/Serial: "+r[7]+"\\n\\nKeluhan: "+r[8]+"\\nDiagnosa: "+r[9]+"\\nTeknisi: "+r[10]+"\\nStatus: "+r[11]+"\\n\\nJasa: "+money(Long.parseLong(r[12]))+"\\nSparepart: "+money(Long.parseLong(r[13]))+"\\nTotal: "+money(Long.parseLong(r[14]))+"\\nDP: "+money(Long.parseLong(r[15]))+"\\nDibayar: "+money(Long.parseLong(r[16]))+"\\nSisa: "+money(Long.parseLong(r[14])-Long.parseLong(r[16]))+"\\nGaransi: "+r[17]+" hari\\nCatatan: "+r[18]+"\\n\\nBARANG YANG DIGUNAKAN:");
-        if(used.isEmpty())detail.append("\\nBelum ada sparepart yang dicatat.");
-        else for(String[] p:used)detail.append("\\n• ").append(p[0]).append(" x").append(p[1]).append(" — ").append(money(Long.parseLong(p[2])));
+        StringBuilder detail=new StringBuilder("TIKET: "+r[1]+"\nPelanggan: "+r[2]+"\nWhatsApp: "+r[3]+"\nPerangkat: "+r[4]+" "+r[5]+" "+r[6]+"\nIMEI/Serial: "+r[7]+"\n\nKeluhan: "+r[8]+"\nDiagnosa: "+r[9]+"\nTeknisi: "+r[10]+"\nStatus: "+r[11]+"\n\nJasa: "+money(Long.parseLong(r[12]))+"\nSparepart: "+money(Long.parseLong(r[13]))+"\nTotal: "+money(Long.parseLong(r[14]))+"\nDP: "+money(Long.parseLong(r[15]))+"\nDibayar: "+money(Long.parseLong(r[16]))+"\nSisa: "+money(Long.parseLong(r[14])-Long.parseLong(r[16]))+"\nGaransi: "+r[17]+" hari\nCatatan: "+r[18]+"\n\nBARANG YANG DIGUNAKAN:");
+        if(used.isEmpty())detail.append("\nBelum ada sparepart yang dicatat.");
+        else for(String[] p:used)detail.append("\n• ").append(p[0]).append(" x").append(p[1]).append(" — ").append(money(Long.parseLong(p[2])));
         new AlertDialog.Builder(this).setTitle("Detail Tiket Servis").setMessage(detail.toString())
             .setNeutralButton("Tambah Sparepart",(d,w)->addServicePart(id))
             .setPositiveButton("Catat Pembayaran",(d,w)->serviceOrderPaymentDialog(r))
@@ -552,7 +552,7 @@ public class MainActivity extends Activity {
         for(int i=0;i<products.size();i++){String[] p=products.get(i);labels[i]=p[1]+" • "+money(Long.parseLong(p[5]))+" • Stok "+p[6];}
         new AlertDialog.Builder(this).setTitle("Pilih Sparepart / Barang").setItems(labels,(dlg,which)->{
             String[] p=products.get(which);EditText qty=field("Jumlah pemakaian");qty.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);qty.setText("1");
-            new AlertDialog.Builder(this).setTitle(p[1]).setMessage("Harga yang dibebankan ke pelanggan: "+money(Long.parseLong(p[5]))+" per unit\\nStok tersedia: "+p[6]).setView(qty).setNegativeButton("Batal",null).setPositiveButton("Tambahkan",(d,w)->{
+            new AlertDialog.Builder(this).setTitle(p[1]).setMessage("Harga yang dibebankan ke pelanggan: "+money(Long.parseLong(p[5]))+" per unit\nStok tersedia: "+p[6]).setView(qty).setNegativeButton("Batal",null).setPositiveButton("Tambahkan",(d,w)->{
                 try{int amount=Integer.parseInt(qty.getText().toString().trim());if(amount<=0)throw new Exception("Jumlah harus lebih dari 0.");if(!database.consumeServicePart(serviceId,Long.parseLong(p[0]),amount,currentUserName))throw new Exception("Stok tidak cukup atau pencatatan gagal.");msg("Sparepart berhasil dicatat. Stok otomatis berkurang dan biaya tiket servis diperbarui.");serviceOrderDetail(serviceId);}
                 catch(Exception e){msg(e.getMessage()==null?"Gagal mencatat sparepart.":e.getMessage());}
             }).show();
