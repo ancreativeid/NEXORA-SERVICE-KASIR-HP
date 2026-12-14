@@ -409,11 +409,62 @@ public class MainActivity extends Activity {
     }
     private void categories(){
         if(!requireAdmin("Pengelolaan kategori"))return;
-        title("Kategori Produk","Kelompokkan produk agar mudah ditemukan.");button("＋ Tambah Kategori",()->categoryForm(null));
-        for(String[] c:database.getCategories())card(c[1],"Ketuk untuk mengubah nama",()->new AlertDialog.Builder(this).setItems(new String[]{"Edit","Hapus"},(d,w)->{if(w==0)categoryForm(c);else new AlertDialog.Builder(this).setMessage("Hapus kategori "+c[1]+"? Produk yang memakai kategori ini akan dipindahkan ke kategori Umum. Kategori Umum tidak dapat dihapus.").setNegativeButton("Batal",null).setPositiveButton("Hapus",(x,y)->{database.deleteCategory(Long.parseLong(c[0]));render();}).show();}).show());
+        title("Kategori Produk","Kelola kelompok produk dengan tampilan kartu yang rapi.");
+        LinearLayout addBox=col();
+        TextView addHint=text("Buat kategori baru untuk mengelompokkan sparepart, aksesoris, dan barang toko.",12,MUTED,false);
+        addProductFormCard(addBox,"＋ TAMBAH KATEGORI PRODUK",addHint,()->categoryForm(null));
+        content.addView(addBox);
+        gap();
+        content.addView(text("DAFTAR KATEGORI",14,DARK,true));
+        List<String[]> categories=database.getCategories();
+        List<String[]> products=database.getProducts();
+        for(String[] c:categories){
+            int count=0;
+            for(String[] p:products)if(p.length>2&&c[1].equalsIgnoreCase(p[2]))count++;
+            LinearLayout body=col();
+            TextView summary=text(count+" produk terhubung",11,MUTED,false);
+            body.addView(summary);
+            LinearLayout actions=row();
+            Button edit=new Button(this);edit.setText("✎  Edit");edit.setAllCaps(false);edit.setTextColor(GREEN);
+            edit.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(231,240,255)));
+            edit.setOnClickListener(v->categoryForm(c));
+            Button del=new Button(this);del.setText("Hapus");del.setAllCaps(false);del.setTextColor(Color.WHITE);
+            del.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(190,55,65)));
+            del.setOnClickListener(v->{
+                if("Umum".equalsIgnoreCase(c[1])){msg("Kategori Umum tidak dapat dihapus.");return;}
+                new AlertDialog.Builder(this).setTitle("Hapus Kategori")
+                    .setMessage("Hapus kategori "+c[1]+"? Produk yang memakai kategori ini akan dipindahkan ke kategori Umum.")
+                    .setNegativeButton("Batal",null)
+                    .setPositiveButton("Hapus",(x,y)->{database.deleteCategory(Long.parseLong(c[0]));render();}).show();
+            });
+            actions.addView(edit,wt());actions.addView(del,wt());
+            LinearLayout.LayoutParams actionLp=new LinearLayout.LayoutParams(-1,-2);actionLp.topMargin=8;body.addView(actions,actionLp);
+            addProductFormCard(content,"▦  "+c[1].toUpperCase(Locale.ROOT),body);
+        }
+        if(categories.isEmpty())card("Belum ada kategori","Tambahkan kategori pertama untuk mulai mengelompokkan produk.",null);
     }
     private void categoryForm(String[] old){
-        if(!requireAdmin("Pengelolaan kategori"))return;EditText e=field("Nama kategori");if(old!=null)e.setText(old[1]);new AlertDialog.Builder(this).setTitle(old==null?"Kategori Baru":"Edit Kategori").setView(e).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{String n=e.getText().toString().trim();if(n.isEmpty())msg("Nama kategori wajib diisi");else{long r=old==null?database.addCategory(n):database.updateCategory(Long.parseLong(old[0]),n);if(r<0)msg("Kategori sudah ada atau gagal disimpan");render();}}).show();}
+        if(!requireAdmin("Pengelolaan kategori"))return;
+        EditText e=field("Contoh: Sparepart, Aksesoris, Hardware");
+        e.setSingleLine(true);
+        if(old!=null)e.setText(old[1]);
+        LinearLayout form=col();form.setPadding(6,8,6,4);
+        addProductFormCard(form,"① NAMA KATEGORI",e);
+        TextView hint=text("Gunakan nama yang singkat dan mudah dikenali. Kategori yang sudah dipakai produk akan ikut diperbarui saat namanya diubah.",11,MUTED,false);
+        addProductFormCard(form,"② PETUNJUK",hint);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.addView(form);
+        AlertDialog dialog=new AlertDialog.Builder(this)
+            .setTitle(old==null?"TAMBAH KATEGORI PRODUK":"EDIT KATEGORI PRODUK")
+            .setView(scroll).setNegativeButton("Batal",null).setPositiveButton("Simpan",null).create();
+        dialog.setOnShowListener(x->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            String n=e.getText().toString().trim();
+            if(n.isEmpty()){e.setError("Nama kategori wajib diisi");return;}
+            long result=old==null?database.addCategory(n):database.updateCategory(Long.parseLong(old[0]),n);
+            if(result<0){msg("Kategori sudah ada atau gagal disimpan.");return;}
+            dialog.dismiss();render();
+        }));
+        dialog.show();
+    }
     private void stock(){
         if(!requireAdmin("Manajemen stok"))return;
         title("Manajemen Stok","Kelola stok masuk, stok keluar, dan penyesuaian hasil hitung fisik.");
