@@ -19,7 +19,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE store_settings (id INTEGER PRIMARY KEY CHECK(id=1),store_name TEXT,address TEXT,phone TEXT,logo_uri TEXT)");
         db.execSQL("INSERT INTO store_settings(id,store_name,address,phone,logo_uri) VALUES(1,'Toko Saya','','','')");
         db.execSQL("CREATE TABLE categories (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE)");
-        db.execSQL("INSERT INTO categories(name) VALUES('Umum'),('Makanan'),('Minuman')");
+        db.execSQL("INSERT INTO categories(name) VALUES('Umum'),('Makanan'),('Minuman'),('Sparepart'),('Aksesoris'),('Hardware')");
         db.execSQL("CREATE TABLE transactions (id INTEGER PRIMARY KEY AUTOINCREMENT,invoice TEXT UNIQUE,created_at TEXT DEFAULT CURRENT_TIMESTAMP,total INTEGER NOT NULL,paid INTEGER NOT NULL,change_amount INTEGER NOT NULL)");
         db.execSQL("CREATE TABLE transaction_items (id INTEGER PRIMARY KEY AUTOINCREMENT,transaction_id INTEGER NOT NULL,product_id INTEGER,product_name TEXT NOT NULL,qty INTEGER NOT NULL,price INTEGER NOT NULL,subtotal INTEGER NOT NULL)");
         db.execSQL("CREATE TABLE expenses (id INTEGER PRIMARY KEY AUTOINCREMENT,amount INTEGER NOT NULL,note TEXT NOT NULL,created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
@@ -62,6 +62,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         if (oldVersion < 7) db.execSQL("CREATE TABLE service_orders (id INTEGER PRIMARY KEY AUTOINCREMENT,ticket_no TEXT NOT NULL UNIQUE,customer_name TEXT NOT NULL,phone TEXT NOT NULL,device_type TEXT NOT NULL,brand TEXT NOT NULL,model TEXT NOT NULL,imei TEXT DEFAULT '',complaint TEXT NOT NULL,diagnosis TEXT DEFAULT '',technician TEXT DEFAULT '',status TEXT NOT NULL DEFAULT 'DITERIMA',service_fee INTEGER NOT NULL DEFAULT 0,parts_cost INTEGER NOT NULL DEFAULT 0,total INTEGER NOT NULL DEFAULT 0,deposit INTEGER NOT NULL DEFAULT 0,paid INTEGER NOT NULL DEFAULT 0,warranty_days INTEGER NOT NULL DEFAULT 0,notes TEXT DEFAULT '',created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)");
         if (oldVersion < 8) db.execSQL("ALTER TABLE service_orders ADD COLUMN photo_uri TEXT DEFAULT ''");
         if (oldVersion < 9) db.execSQL("CREATE TABLE service_parts (id INTEGER PRIMARY KEY AUTOINCREMENT,service_order_id INTEGER NOT NULL,product_id INTEGER NOT NULL,product_name TEXT NOT NULL,qty INTEGER NOT NULL,unit_price INTEGER NOT NULL,cost_price INTEGER NOT NULL,created_by TEXT DEFAULT '',created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
+        if (oldVersion < 9) db.execSQL("INSERT OR IGNORE INTO categories(name) VALUES('Sparepart'),('Aksesoris'),('Hardware')");
     }
 
 
