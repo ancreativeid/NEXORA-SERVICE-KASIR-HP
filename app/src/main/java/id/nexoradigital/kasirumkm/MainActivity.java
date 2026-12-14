@@ -205,6 +205,7 @@ public class MainActivity extends Activity {
             case "Beranda":dashboard();break;
             case "Kasir":cashier();break;
             case "Servis":serviceOrders();break;
+            case "Pelanggan":customerDirectory();break;
             case "Pengeluaran":expenses();break;
             case "Produk":products();break;
             case "Kategori":categories();break;
@@ -247,7 +248,7 @@ public class MainActivity extends Activity {
         panel.addView(brand);
         ScrollView menuScroll=new ScrollView(this);LinearLayout items=col();items.setPadding(10,8,10,18);menuScroll.addView(items);
         drawerHeading(items,"BERANDA");drawerItem(items,"Dashboard","Beranda");
-        drawerHeading(items,"OPERASIONAL");drawerItem(items,"Manajemen Servis HP","Servis");drawerItem(items,"Kasir Sparepart","Kasir");
+        drawerHeading(items,"OPERASIONAL");drawerItem(items,"Manajemen Servis HP","Servis");drawerItem(items,"Data Pelanggan","Pelanggan");drawerItem(items,"Kasir Sparepart","Kasir");
         if(isAdmin()){drawerItem(items,"Kelola Kategori","Kategori");drawerItem(items,"Manajemen Stok","Stok");}
         drawerItem(items,"Pemeriksaan Barang","Pemeriksaan Barang");
         drawerHeading(items,"KEUANGAN");if(isAdmin()){drawerItem(items,"Catatan Saldo Laci","Saldo Laci");drawerItem(items,"Pengeluaran","Pengeluaran");}
@@ -289,7 +290,7 @@ public class MainActivity extends Activity {
             prev.setOnClickListener(v->{current[0]=(current[0]-1+ready.size())%ready.size();show.run();});next.setOnClickListener(v->{current[0]=(current[0]+1)%ready.size();show.run();});show.run();
             if(ready.size()>1){final Handler h=new Handler(Looper.getMainLooper());final Runnable[] auto={null};auto[0]=()->{if(isFinishing()||isDestroyed())return;current[0]=(current[0]+1)%ready.size();show.run();h.postDelayed(auto[0],5000);};h.postDelayed(auto[0],5000);}
         }
-        gap();String[][] menus={{"⌂","Dashboard","Beranda"},{"▣","Data Servis","Servis"},{"♙","Pelanggan","Servis"},{"▥","Laporan","Laporan"}};
+        gap();String[][] menus={{"⌂","Dashboard","Beranda"},{"▣","Data Servis","Servis"},{"♙","Pelanggan","Pelanggan"},{"▥","Laporan","Laporan"}};
         LinearLayout grid=row();grid.setGravity(Gravity.TOP);for(int i=0;i<menus.length;i++){final String target=menus[i][2];LinearLayout tile=col();tile.setGravity(Gravity.CENTER);tile.setPadding(5,9,5,9);tile.setBackground(shape(Color.WHITE,17,Color.rgb(211,222,244)));TextView icon=text(menus[i][0],27,BLUE,true);icon.setGravity(Gravity.CENTER);tile.addView(icon);TextView label=text(menus[i][1],12,Color.rgb(10,24,75),true);label.setGravity(Gravity.CENTER);tile.addView(label);LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(0,92,1);mp.setMargins(3,4,3,4);grid.addView(tile,mp);tile.setOnClickListener(v->open(target));}content.addView(grid);
         int completedToday=database.getTodayCompletedServiceCount();LinearLayout summary=row();summary.setPadding(12,14,12,14);summary.setBackground(shape(Color.rgb(229,238,255),18,Color.rgb(208,222,251)));summary.addView(text("✓ Servis Selesai Hari Ini: "+completedToday+" Unit",11,BLUE,true),new LinearLayout.LayoutParams(0,-2,1));summary.addView(text("✓ Siap Diambil: "+ready.size()+" Unit",11,Color.rgb(0,84,190),true),new LinearLayout.LayoutParams(0,-2,1));content.addView(summary);
     }
@@ -400,6 +401,35 @@ public class MainActivity extends Activity {
             LinearLayout f=col();f.addView(qty);f.addView(reason);f.addView(notes);f.addView(invoice);f.addView(examiner);
             new AlertDialog.Builder(this).setTitle(names[w]).setView(f).setNegativeButton("Batal",null).setPositiveButton("Kirim untuk Persetujuan",(x,y)->{try{int count=(int)val(qty);String why=reason.getText().toString().trim();if(count<=0||why.isEmpty()||examiner.getText().toString().trim().isEmpty())throw new Exception("Jumlah, jenis, dan nama pemeriksa wajib diisi.");long id=database.submitUnfitGoods(Long.parseLong(ps.get(w)[0]),ps.get(w)[1],count,why,notes.getText().toString(),invoice.getText().toString(),currentUserName,examiner.getText().toString());if(id<0)throw new Exception("Data gagal disimpan.");msg("Data tersimpan dengan status MENUNGGU. Stok belum berubah sampai disetujui Admin.");render();}catch(Exception e){msg(e.getMessage());}}).show();
         }).show();
+    }
+
+    private void customerDirectory(){
+        if(!requireAdmin("Data pelanggan"))return;
+        title("Data Pelanggan","Daftar pelanggan otomatis dari tiket servis yang tersimpan di perangkat.");
+        List<String[]> orders=database.getServiceOrders();
+        LinkedHashMap<String,String[]> customers=new LinkedHashMap<>();
+        HashMap<String,Integer> counts=new HashMap<>();
+        for(String[] r:orders){
+            String key=r[3]==null?"":r[3].trim();
+            if(key.isEmpty())key="TANPA-NOMOR-"+r[2];
+            if(!customers.containsKey(key))customers.put(key,r);
+            counts.put(key,counts.containsKey(key)?counts.get(key)+1:1);
+        }
+        EditText search=field("Cari nama pelanggan atau nomor WhatsApp");content.addView(search);
+        LinearLayout list=col();content.addView(list);
+        Runnable refresh=()->{
+            list.removeAllViews();String q=search.getText().toString().toLowerCase(Locale.ROOT);
+            for(Map.Entry<String,String[]> entry:customers.entrySet()){
+                String key=entry.getKey();String[] r=entry.getValue();
+                if(!(r[2]+" "+r[3]).toLowerCase(Locale.ROOT).contains(q))continue;
+                final String phone=key;
+                cardInto(list,r[2], "WhatsApp: "+(r[3].isEmpty()?"-":r[3])+"\nJumlah tiket servis: "+counts.get(key)+"\nPerangkat terakhir: "+(r[5]+" "+r[6]).trim()+"\nStatus terakhir: "+r[10],
+                    ()->{StringBuilder detail=new StringBuilder("Nama: "+r[2]+"\nWhatsApp: "+r[3]+"\n\nRIWAYAT SERVIS\n");for(String[] order:orders)if(phone.equals(order[3])||("TANPA-NOMOR-"+order[2]).equals(phone))detail.append(order[1]).append(" • ").append(order[5]).append(" ").append(order[6]).append("\n").append(order[10]).append(" • ").append(order[18]).append("\n\n");new AlertDialog.Builder(this).setTitle("Riwayat Pelanggan").setMessage(detail.toString()).setPositiveButton("Tutup",null).show();});
+            }
+            if(list.getChildCount()==0)list.addView(text("Belum ada data pelanggan. Data akan muncul setelah tiket servis dibuat.",13,MUTED,false));
+        };
+        refresh.run();search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){refresh.run();}public void afterTextChanged(android.text.Editable e){}});
+        button("＋ Buat Tiket Servis Baru",()->open("Servis"));
     }
 
     private void serviceOrders(){
