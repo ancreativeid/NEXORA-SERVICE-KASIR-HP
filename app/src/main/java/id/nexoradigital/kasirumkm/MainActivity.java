@@ -434,18 +434,52 @@ public class MainActivity extends Activity {
 
     private void serviceOrders(){
         if(!requireAdmin("Manajemen servis HP"))return;
-        title("Manajemen Servis HP","Tiket servis, data pelanggan, perangkat, diagnosa, progres, dan pembayaran tersimpan offline.");
+        title("Manajemen Servis HP","Pusat kendali penerimaan unit, diagnosa, pengerjaan teknisi, status, dan pembayaran.");
         button("＋ TERIMA UNIT SERVIS BARU",()->serviceOrderForm());
+        java.util.List<String[]> all=database.getServiceOrders();
+        int total=all.size(),active=0,ready=0,unpaid=0,working=0;
+        for(String[] r:all){
+            String st=r[10];long bill=Long.parseLong(r[13]),paid=Long.parseLong(r[15]);
+            if(!"SUDAH DIAMBIL".equals(st)&&!"BATAL".equals(st))active++;
+            if("SIAP DIAMBIL".equals(st))ready++;
+            if(bill>paid&&!"BATAL".equals(st))unpaid++;
+            if("DALAM PENGERJAAN".equals(st))working++;
+        }
+        LinearLayout summary=col();summary.setPadding(10,4,10,8);content.addView(summary);
+        cardInto(summary,"TOTAL TIKET SERVIS: "+total,"Semua tiket yang pernah diterima",()->{});
+        cardInto(summary,"SEDANG DIPROSES: "+active,"Termasuk diterima, diperiksa, menunggu sparepart, dan dikerjakan",()->{});
+        cardInto(summary,"DALAM PENGERJAAN: "+working,"Unit yang sedang ditangani teknisi",()->{});
+        cardInto(summary,"SIAP DIAMBIL: "+ready+"  •  BELUM LUNAS: "+unpaid,"Periksa status dan sisa pembayaran sebelum unit diserahkan",()->{});
         EditText search=field("Cari tiket / pelanggan / nomor HP / perangkat");content.addView(search);
+        HorizontalScrollView filtersScroll=new HorizontalScrollView(this);filtersScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout filters=new LinearLayout(this);filters.setOrientation(LinearLayout.HORIZONTAL);filtersScroll.addView(filters);content.addView(filtersScroll);
         LinearLayout list=col();content.addView(list);
+        String[] labels={"Semua","Aktif","Diterima","Diperiksa","Menunggu Sparepart","Dikerjakan","Siap Diambil","Belum Lunas","Sudah Diambil","Batal"};
+        String[] keys={"SEMUA","AKTIF","DITERIMA","DIPERIKSA","MENUNGGU SPAREPART","DALAM PENGERJAAN","SIAP DIAMBIL","BELUM LUNAS","SUDAH DIAMBIL","BATAL"};
+        final String[] selected={"SEMUA"};
         Runnable refresh=()->{
-            list.removeAllViews();String q=search.getText().toString().toLowerCase(Locale.ROOT);
+            list.removeAllViews();String q=search.getText().toString().toLowerCase(Locale.ROOT);int shown=0;
             for(String[] r:database.getServiceOrders()){
-                String hay=(r[1]+" "+r[2]+" "+r[3]+" "+r[5]+" "+r[6]).toLowerCase(Locale.ROOT);if(!hay.contains(q))continue;
-                cardInto(list,r[1]+" • "+r[2],r[5]+" "+r[6]+" | "+r[10]+" | Tagihan "+money(Long.parseLong(r[13]))+" | Dibayar "+money(Long.parseLong(r[15])),()->serviceOrderDetail(Long.parseLong(r[0])));
+                String st=r[10];long bill=Long.parseLong(r[13]),paid=Long.parseLong(r[15]);
+                boolean match= "SEMUA".equals(selected[0])
+                    ||("AKTIF".equals(selected[0])&&!"SUDAH DIAMBIL".equals(st)&&!"BATAL".equals(st))
+                    ||("BELUM LUNAS".equals(selected[0])&&bill>paid&&!"BATAL".equals(st))
+                    ||selected[0].equals(st);
+                String hay=(r[1]+" "+r[2]+" "+r[3]+" "+r[5]+" "+r[6]+" "+r[7]).toLowerCase(Locale.ROOT);
+                if(!match||!hay.contains(q))continue;
+                shown++;
+                String payment="Sisa "+money(Math.max(0,bill-paid));
+                cardInto(list,r[1]+" • "+r[2],r[5]+" "+r[6]+" | "+st+" | Tagihan "+money(bill)+" | Dibayar "+money(paid)+" | "+payment,()->serviceOrderDetail(Long.parseLong(r[0])));
             }
-            if(list.getChildCount()==0)list.addView(text("Belum ada tiket servis. Tekan tombol di atas untuk menerima unit pertama.",13,MUTED,false));
+            if(shown==0)list.addView(text("Tidak ada tiket pada filter atau pencarian ini.",13,MUTED,false));
         };
+        for(int i=0;i<labels.length;i++){
+            final String key=keys[i];
+            TextView chip=text(labels[i],12,DARK,true);chip.setPadding(14,10,14,10);chip.setBackground(shape(Color.WHITE,20,Color.rgb(190,211,246)));
+            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,-2);cp.setMargins(4,8,4,8);filters.addView(chip,cp);
+            chip.setOnClickListener(v->{selected[0]=key;for(int j=0;j<filters.getChildCount();j++){TextView t=(TextView)filters.getChildAt(j);t.setBackground(shape(key.equals(keys[j])?Color.rgb(220,235,255):Color.WHITE,20,Color.rgb(0,84,190)));}refresh.run();});
+        }
+        filters.getChildAt(0).setBackground(shape(Color.rgb(220,235,255),20,Color.rgb(0,84,190)));
         refresh.run();search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){refresh.run();}public void afterTextChanged(android.text.Editable e){}});
     }
     private void cardInto(LinearLayout parent,String heading,String detail,Runnable action){
