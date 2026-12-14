@@ -1211,6 +1211,72 @@ public class MainActivity extends Activity {
     }
 
     private void backup(){if(!requireAdmin("Backup database"))return;try{migrateImagesToAppStorage();}catch(Exception e){msg("Foto belum dapat diamankan. Buka ulang foto produk/logo yang bermasalah, lalu coba backup lagi. Detail: "+e.getMessage());return;}Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");i.putExtra(Intent.EXTRA_TITLE,"backup-nexora-service-teknis.zip");startActivityForResult(i,101);}
+    private void promptBackupPassword(Uri destination){
+        LinearLayout form=col();EditText pass=field("Kata sandi backup (minimal 8 karakter)"),confirm=field("Ulangi kata sandi backup");
+        pass.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);confirm.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        form.addView(pass);form.addView(confirm);
+        new AlertDialog.Builder(this).setTitle("Lindungi Backup").setMessage("Backup akan dienkripsi AES-256. Simpan kata sandi dengan aman; tanpa kata sandi file tidak dapat dipulihkan.").setView(form).setNegativeButton("Batal",null).setPositiveButton("Enkripsi & Simpan",(d,w)->{
+            String a=pass.getText().toString(),b=confirm.getText().toString();
+            if(a.length()<8||!a.equals(b)){msg("Kata sandi minimal 8 karakter dan kedua kolom harus sama.");return;}
+            try{writeEncryptedBackup(destination,a);msg("Backup terenkripsi berhasil disimpan. Simpan kata sandi untuk proses restore.");}
+            catch(Exception e){msg("Backup gagal: "+e.getMessage());}
+        }).show();
+    }
+    private void promptRestorePassword(Uri source){
+        EditText pass=field("Kata sandi backup");
+        pass.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        new AlertDialog.Builder(this).setTitle("Buka Backup Terenkripsi").setMessage("Masukkan kata sandi yang digunakan saat membuat backup.").setView(pass).setNegativeButton("Batal",null).setPositiveButton("Dekripsi & Pulihkan",(d,w)->{
+            File plain=null;
+            try{plain=decryptBackupToTemp(source,pass.getText().toString());restoreDatabaseSafely(Uri.fromFile(plain));msg("Backup terenkripsi berhasil dipulihkan dan lolos pemeriksaan integritas.");render();}
+            catch(Exception e){msg("Restore gagal. Periksa kata sandi dan pastikan file backup tidak rusak. "+e.getMessage());}
+            finally{if(plain!=null)plain.delete();}
+        }).show();
+    }
+    private javax.crypto.SecretKey deriveBackupKey(String password,byte[] salt)throws Exception{
+        javax.crypto.SecretKeyFactory factory;
+        try{factory=javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");}
+        catch(Exception e){factory=javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1");}
+        javax.crypto.spec.PBEKeySpec spec=new javax.crypto.spec.PBEKeySpec(password.toCharArray(),salt,210000,256);
+        try{return new javax.crypto.spec.SecretKeySpec(factory.generateSecret(spec).getEncoded(),"AES");}
+        finally{spec.clearPassword();}
+    }
+    private void writeEncryptedBackup(Uri destination,String password)throws Exception{
+        try(android.database.Cursor checkpoint=database.getWritableDatabase().rawQuery("PRAGMA wal_checkpoint(FULL)",null)){while(checkpoint.moveToNext()){} }catch(Exception ignored){}
+        File temp=File.createTempFile("nexora-backup-",".zip",getCacheDir());
+        try{
+            try(OutputStream file=new FileOutputStream(temp);ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(file))){
+                zipFile(zip,getDatabasePath("kasir_umkm.db"),"database/kasir_umkm.db");
+                File[] images=getImagesDirectory().listFiles();
+                if(images!=null)for(File image:images)if(image.isFile())zipFile(zip,image,"images/"+image.getName());
+                zip.finish();
+            }
+            byte[] salt=new byte[16],iv=new byte[12];java.security.SecureRandom random=new java.security.SecureRandom();random.nextBytes(salt);random.nextBytes(iv);
+            javax.crypto.Cipher cipher=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(javax.crypto.Cipher.ENCRYPT_MODE,deriveBackupKey(password,salt),new javax.crypto.spec.GCMParameterSpec(128,iv));
+            try(OutputStream raw=getContentResolver().openOutputStream(destination)){
+                if(raw==null)throw new IOException("Lokasi penyimpanan tidak tersedia.");
+                raw.write(new byte[]{'N','X','B','1'});raw.write(salt);raw.write(iv);raw.flush();
+                try(javax.crypto.CipherOutputStream encrypted=new javax.crypto.CipherOutputStream(raw,cipher);InputStream in=new FileInputStream(temp)){copy(in,encrypted);}
+            }
+        }finally{temp.delete();}
+    }
+    private boolean isEncryptedBackup(Uri source)throws IOException{
+        try(InputStream in=getContentResolver().openInputStream(source)){if(in==null)return false;byte[] h=new byte[4];int n=in.read(h);return n==4&&h[0]=='N'&&h[1]=='X'&&h[2]=='B'&&h[3]=='1';}
+    }
+    private File decryptBackupToTemp(Uri source,String password)throws Exception{
+        File temp=File.createTempFile("nexora-decrypted-",".zip",getCacheDir());
+        try(InputStream raw=getContentResolver().openInputStream(source)){
+            if(raw==null)throw new IOException("File backup tidak dapat dibaca.");
+            byte[] magic=new byte[4],salt=new byte[16],iv=new byte[12];
+            if(raw.read(magic)!=4||magic[0]!='N'||magic[1]!='X'||magic[2]!='B'||magic[3]!='1')throw new IOException("Format backup tidak dikenali.");
+            if(raw.read(salt)!=16||raw.read(iv)!=12)throw new IOException("Header backup tidak lengkap.");
+            javax.crypto.Cipher cipher=javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(javax.crypto.Cipher.DECRYPT_MODE,deriveBackupKey(password,salt),new javax.crypto.spec.GCMParameterSpec(128,iv));
+            try(javax.crypto.CipherInputStream decrypted=new javax.crypto.CipherInputStream(raw,cipher);OutputStream out=new FileOutputStream(temp)){copy(decrypted,out);}
+            return temp;
+        }catch(Exception e){temp.delete();throw e;}
+    }
+
     private void restore(){if(!requireAdmin("Restore database"))return;new AlertDialog.Builder(this).setTitle("Pulihkan Database").setMessage("Restore akan mengganti database lokal saat ini. Buat backup terlebih dahulu. Lanjutkan memilih file cadangan?").setNegativeButton("Batal",null).setPositiveButton("Pilih File",(d,w)->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");startActivityForResult(i,102);}).show();}
     @Override protected void onActivityResult(int request,int result,Intent data){
         super.onActivityResult(request,result,data);
@@ -1239,19 +1305,11 @@ public class MainActivity extends Activity {
         if((request==101||request==102||request==103||request==104||request==105||request==108)&&!requireAdmin("Backup, restore, dan ekspor data"))return;
         try{
             if(request==101){
-                try(android.database.Cursor checkpoint=database.getWritableDatabase().rawQuery("PRAGMA wal_checkpoint(FULL)",null)){while(checkpoint.moveToNext()){} }catch(Exception ignored){}
-                try(OutputStream raw=getContentResolver().openOutputStream(uri);ZipOutputStream zip=new ZipOutputStream(new BufferedOutputStream(raw))){
-                    if(raw==null)throw new IOException("Lokasi penyimpanan tidak tersedia.");
-                    zipFile(zip,getDatabasePath("kasir_umkm.db"),"database/kasir_umkm.db");
-                    File imagesDir=getImagesDirectory();
-                    File[] images=imagesDir.listFiles();
-                    if(images!=null)for(File image:images)if(image.isFile())zipFile(zip,image,"images/"+image.getName());
-                    zip.finish();
-                }
-                msg("Backup berhasil disimpan dalam ZIP, termasuk database dan foto produk/logo.");
+                promptBackupPassword(uri);return;
             }else if(request==102){
-                restoreDatabaseSafely(uri);
-                msg("Database berhasil dipulihkan dan lolos pemeriksaan integritas.");render();
+                if(isEncryptedBackup(uri))promptRestorePassword(uri);
+                else{restoreDatabaseSafely(uri);msg("Backup lama berhasil dipulihkan. File lama tidak terenkripsi.");render();}
+                return;
             }else if(request==104){
                 try(OutputStream out=getContentResolver().openOutputStream(uri)){
                     if(out==null)throw new IOException("Lokasi penyimpanan tidak tersedia.");
