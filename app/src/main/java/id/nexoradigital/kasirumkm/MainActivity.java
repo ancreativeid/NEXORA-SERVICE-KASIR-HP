@@ -1134,8 +1134,53 @@ public class MainActivity extends Activity {
             button("Cetak Tes 58 mm",()->{ArrayList<String[]> sample=new ArrayList<>();sample.add(new String[]{"0","Tes Printer NEXORA","2","12000"});sample.add(new String[]{"0","Kertas Thermal 58 mm","1","8000"});printBluetoothReceipt("TES-PRINTER",sample,32000,50000,18000,"NEXORA TEST");});
             card("Kompatibilitas","Mendukung printer Bluetooth Classic SPP dengan perintah ESC/POS. Printer BLE-only, protokol tertutup, atau printer yang memerlukan aplikasi/driver khusus mungkin tidak kompatibel tanpa dukungan tambahan.",null);
             card("Pengaturan kertas","Lebar target 58 mm: 384 dot pada 203 DPI. Logo dan teks dikirim sebagai perintah ESC/POS.",null);
-        }else if(currentPage.equals("Tentang Aplikasi")){title("Tentang Aplikasi","SERVICE & KASIR HP "+LicenseManager.getPackage(this));card("NEXORA DIGITAL","Teknologi Mudah, Bisnis Lebih Maju.",null);card("Penyimpanan","Data produk dan transaksi tersimpan secara lokal di perangkat.",null);}else settings();
+        }else if(currentPage.equals("Tentang Aplikasi")){aboutNexora();}else settings();
     }
+    private void aboutNexora(){
+        title("Tentang NEXORA","Informasi produk, ruang lingkup fitur, penyimpanan, dan proses pengujian aplikasi.");
+        LinearLayout hero=col();hero.setGravity(Gravity.CENTER);hero.setPadding(16,18,16,18);hero.setBackground(shape(Color.WHITE,20,Color.rgb(190,211,246)));
+        TextView brand=text("NEXORA DIGITAL",21,Color.rgb(0,84,190),true);brand.setGravity(Gravity.CENTER);hero.addView(brand);
+        TextView product=text("SERVICE & KASIR HP",15,DARK,true);product.setGravity(Gravity.CENTER);hero.addView(product);
+        TextView slogan=text("Teknologi Mudah, Bisnis Lebih Maju.",12,MUTED,false);slogan.setGravity(Gravity.CENTER);hero.addView(slogan);
+        content.addView(hero);
+        LinearLayout intro=serviceFormSection(content,"TENTANG PRODUK","Aplikasi operasional untuk usaha jasa perbaikan HP dan penjualan barang pendukung.");
+        serviceDetailItem(intro,"Fungsi Utama","Mencatat penerimaan unit, keluhan, pemeriksaan, proses perbaikan, hasil servis, pembayaran, hingga pengambilan perangkat.");
+        serviceDetailItem(intro,"Pengguna","Pemilik usaha, admin, dan kasir sesuai akun serta hak akses yang diberikan.");
+        serviceDetailItem(intro,"Model Aplikasi","Aplikasi Android dengan penyimpanan database lokal pada perangkat.");
+        LinearLayout service=serviceFormSection(content,"MANAJEMEN SERVICE HP","Alur pencatatan pekerjaan dari unit masuk sampai selesai.");
+        serviceDetailItem(service,"Tiket Servis","Nomor tiket, identitas pelanggan, nomor WhatsApp, jenis perangkat, merek, model, IMEI/serial, dan foto kondisi unit.");
+        serviceDetailItem(service,"Pemeriksaan & Pengerjaan","Keluhan awal, diagnosis, teknisi, status pekerjaan, serta hasil perbaikan.");
+        serviceDetailItem(service,"Status Servis","Diterima, diperiksa, menunggu sparepart, dalam pengerjaan, siap diambil, sudah diambil, dan batal.");
+        serviceDetailItem(service,"Biaya & Pembayaran","Biaya jasa, pemakaian sparepart, total tagihan, DP, pembayaran terkumpul, dan sisa tagihan.");
+        serviceDetailItem(service,"Garansi","Pencatatan masa garansi dan catatan tambahan pada tiket.");
+        LinearLayout inventory=serviceFormSection(content,"KASIR & MANAJEMEN BARANG","Pengelolaan penjualan dan persediaan sparepart, aksesoris, serta hardware.");
+        serviceDetailItem(inventory,"Produk","Kategori, barcode, foto produk, harga modal, harga jual, dan stok.");
+        serviceDetailItem(inventory,"Persediaan","Stok masuk, stok keluar, stock opname, dan pemeriksaan barang tidak layak jual.");
+        serviceDetailItem(inventory,"Pemakaian untuk Servis","Barang yang digunakan pada tiket dicatat dan stok berkurang otomatis sesuai jumlah pemakaian.");
+        serviceDetailItem(inventory,"Penjualan","Transaksi kasir, pembayaran, riwayat transaksi, dan cetak struk.");
+        LinearLayout reports=serviceFormSection(content,"LAPORAN & DOKUMENTASI","Membantu pemilik usaha memantau aktivitas operasional.");
+        serviceDetailItem(reports,"Laporan","Ringkasan dan laporan transaksi yang dapat diekspor ke Excel atau PDF.");
+        serviceDetailItem(reports,"Backup & Restore","Database teknis dapat dicadangkan dan dipulihkan melalui file backup. Simpan file backup di lokasi aman.");
+        serviceDetailItem(reports,"Identitas Toko","Nama, alamat, nomor telepon, dan logo usaha dapat diatur untuk kebutuhan struk.");
+        LinearLayout tech=serviceFormSection(content,"TEKNOLOGI & KETENTUAN PENGGUNAAN","Penjelasan teknis penting sebelum aplikasi digunakan.");
+        serviceDetailItem(tech,"Penyimpanan Offline","Data operasional disimpan di database lokal perangkat. Penggunaan fitur utama tidak bergantung pada koneksi internet setelah aplikasi dan lisensi siap digunakan.");
+        serviceDetailItem(tech,"Keamanan Data","Data lokal berada pada perangkat tempat aplikasi digunakan. Pengguna bertanggung jawab menjaga akses perangkat dan membuat backup berkala.");
+        serviceDetailItem(tech,"Lisensi","Fitur aplikasi mengikuti paket dan status aktivasi lisensi yang diberikan.");
+        serviceDetailItem(tech,"Printer","Cetak struk Bluetooth ditujukan untuk printer Bluetooth Classic SPP yang kompatibel dengan ESC/POS; kompatibilitas dapat berbeda menurut merek dan model printer.");
+        LinearLayout quality=serviceFormSection(content,"AUDIT SISTEM & PENGUJIAN","Tahapan pemeriksaan kualitas sebelum pembaruan aplikasi diberikan.");
+        serviceDetailItem(quality,"1. Pemeriksaan Sistem","Pemeriksaan struktur aplikasi, alur navigasi, validasi input, pengelolaan database, hak akses, dan konsistensi proses penyimpanan.");
+        serviceDetailItem(quality,"2. Pemeriksaan Build","Setiap perubahan kode dikirim melalui proses build Android. APK dinyatakan siap setelah GitHub Actions berhasil dan artefak build tersedia.");
+        serviceDetailItem(quality,"3. Uji Fungsional","Fitur diuji melalui skenario penggunaan: tambah dan kelola produk, transaksi kasir, struk, riwayat, laporan Excel/PDF, stok, backup/restore, login, identitas toko, printer, lisensi, dan pembaruan.");
+        serviceDetailItem(quality,"4. Uji oleh Manusia","Pengujian langsung pada perangkat Android dilakukan oleh pengguna untuk memastikan tampilan, tombol, alur kerja, dan hasil fitur sesuai penggunaan nyata. Status lulus mengikuti hasil uji yang benar-benar dikonfirmasi.");
+        serviceDetailItem(quality,"Catatan Audit","Pemeriksaan dan pengujian internal bukan sertifikasi keamanan independen atau jaminan kompatibilitas untuk seluruh perangkat. Lakukan backup sebelum pemulihan data atau perubahan perangkat.");
+        LinearLayout footer=serviceFormSection(content,"PENGEMBANG","Informasi pengembang aplikasi.");
+        serviceDetailItem(footer,"Nama Pengembang","NEXORA DIGITAL");
+        serviceDetailItem(footer,"Nama Aplikasi","NEXORA SERVICE & KASIR HP");
+        serviceDetailItem(footer,"Slogan","Teknologi Mudah, Bisnis Lebih Maju.");
+        serviceDetailItem(footer,"Paket Aktif",LicenseManager.getPackage(this));
+        TextView closing=text("Terima kasih telah menggunakan NEXORA DIGITAL.",12,MUTED,true);closing.setGravity(Gravity.CENTER);closing.setPadding(8,18,8,12);content.addView(closing);
+    }
+
     private void backup(){if(!requireAdmin("Backup database"))return;try{migrateImagesToAppStorage();}catch(Exception e){msg("Foto belum dapat diamankan. Buka ulang foto produk/logo yang bermasalah, lalu coba backup lagi. Detail: "+e.getMessage());return;}Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");i.putExtra(Intent.EXTRA_TITLE,"backup-nexora-service-teknis.zip");startActivityForResult(i,101);}
     private void restore(){if(!requireAdmin("Restore database"))return;new AlertDialog.Builder(this).setTitle("Pulihkan Database").setMessage("Restore akan mengganti database lokal saat ini. Buat backup terlebih dahulu. Lanjutkan memilih file cadangan?").setNegativeButton("Batal",null).setPositiveButton("Pilih File",(d,w)->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");startActivityForResult(i,102);}).show();}
     @Override protected void onActivityResult(int request,int result,Intent data){
