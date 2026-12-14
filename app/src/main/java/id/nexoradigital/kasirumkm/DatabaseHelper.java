@@ -10,7 +10,7 @@ import java.util.List;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String DB_NAME = "kasir_umkm.db";
-    private static final int DB_VERSION = 9;
+    private static final int DB_VERSION = 10;
 
     public DatabaseHelper(Context context) { super(context, DB_NAME, null, DB_VERSION); }
 
@@ -30,6 +30,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL("ALTER TABLE transactions ADD COLUMN cashier_name TEXT NOT NULL DEFAULT ''");
         db.execSQL("CREATE TABLE service_orders (id INTEGER PRIMARY KEY AUTOINCREMENT,ticket_no TEXT NOT NULL UNIQUE,customer_name TEXT NOT NULL,phone TEXT NOT NULL,device_type TEXT NOT NULL,brand TEXT NOT NULL,model TEXT NOT NULL,imei TEXT DEFAULT '',complaint TEXT NOT NULL,diagnosis TEXT DEFAULT '',technician TEXT DEFAULT '',status TEXT NOT NULL DEFAULT 'DITERIMA',service_fee INTEGER NOT NULL DEFAULT 0,parts_cost INTEGER NOT NULL DEFAULT 0,total INTEGER NOT NULL DEFAULT 0,deposit INTEGER NOT NULL DEFAULT 0,paid INTEGER NOT NULL DEFAULT 0,warranty_days INTEGER NOT NULL DEFAULT 0,notes TEXT DEFAULT '',created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,photo_uri TEXT DEFAULT '')");
         db.execSQL("CREATE TABLE service_parts (id INTEGER PRIMARY KEY AUTOINCREMENT,service_order_id INTEGER NOT NULL,product_id INTEGER NOT NULL,product_name TEXT NOT NULL,qty INTEGER NOT NULL,unit_price INTEGER NOT NULL,cost_price INTEGER NOT NULL,created_by TEXT DEFAULT '',created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
+        db.execSQL("CREATE TABLE service_payments (id INTEGER PRIMARY KEY AUTOINCREMENT,service_order_id INTEGER NOT NULL,amount INTEGER NOT NULL,note TEXT DEFAULT '',created_by TEXT DEFAULT '',created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
+        db.execSQL("ALTER TABLE service_orders ADD COLUMN manual_parts_cost INTEGER NOT NULL DEFAULT 0");
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
@@ -63,13 +65,24 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         if (oldVersion < 8) db.execSQL("ALTER TABLE service_orders ADD COLUMN photo_uri TEXT DEFAULT ''");
         if (oldVersion < 9) db.execSQL("CREATE TABLE service_parts (id INTEGER PRIMARY KEY AUTOINCREMENT,service_order_id INTEGER NOT NULL,product_id INTEGER NOT NULL,product_name TEXT NOT NULL,qty INTEGER NOT NULL,unit_price INTEGER NOT NULL,cost_price INTEGER NOT NULL,created_by TEXT DEFAULT '',created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
         if (oldVersion < 9) db.execSQL("INSERT OR IGNORE INTO categories(name) VALUES('Sparepart'),('Aksesoris'),('Hardware')");
+        if (oldVersion < 10) {
+            db.execSQL("ALTER TABLE service_orders ADD COLUMN manual_parts_cost INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("UPDATE service_orders SET manual_parts_cost=MAX(0,parts_cost-COALESCE((SELECT SUM(qty*unit_price) FROM service_parts WHERE service_order_id=service_orders.id),0)), parts_cost=COALESCE((SELECT SUM(qty*unit_price) FROM service_parts WHERE service_order_id=service_orders.id),0)");
+            db.execSQL("UPDATE service_orders SET total=service_fee+manual_parts_cost+parts_cost");
+            db.execSQL("CREATE TABLE service_payments (id INTEGER PRIMARY KEY AUTOINCREMENT,service_order_id INTEGER NOT NULL,amount INTEGER NOT NULL,note TEXT DEFAULT '',created_by TEXT DEFAULT '',created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
+        }
     }
 
 
     public long createServiceOrder(String ticket,String customer,String phone,String deviceType,String brand,String model,String imei,String complaint,String diagnosis,String technician,long serviceFee,long partsCost,long deposit,int warranty,String notes,String photoUri) {
         if(customer==null||customer.trim().isEmpty()||phone==null||phone.trim().isEmpty()||complaint==null||complaint.trim().isEmpty()||serviceFee<0||partsCost<0||deposit<0||warranty<0||deposit>serviceFee+partsCost)return -1;
-        ContentValues v=new ContentValues();v.put("ticket_no",ticket);v.put("customer_name",customer.trim());v.put("phone",phone.trim());v.put("device_type",deviceType);v.put("brand",brand.trim());v.put("model",model.trim());v.put("imei",imei.trim());v.put("complaint",complaint.trim());v.put("diagnosis",diagnosis.trim());v.put("technician",technician.trim());v.put("status","DITERIMA");v.put("service_fee",serviceFee);v.put("parts_cost",partsCost);v.put("total",serviceFee+partsCost);v.put("deposit",deposit);v.put("paid",deposit);v.put("warranty_days",warranty);v.put("notes",notes);v.put("photo_uri",photoUri==null?"":photoUri);
-        return getWritableDatabase().insert("service_orders",null,v);
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{
+            ContentValues v=new ContentValues();v.put("ticket_no",ticket);v.put("customer_name",customer.trim());v.put("phone",phone.trim());v.put("device_type",deviceType);v.put("brand",brand.trim());v.put("model",model.trim());v.put("imei",imei.trim());v.put("complaint",complaint.trim());v.put("diagnosis",diagnosis.trim());v.put("technician",technician.trim());v.put("status","DITERIMA");v.put("service_fee",serviceFee);v.put("parts_cost",0);v.put("manual_parts_cost",partsCost);v.put("total",serviceFee+partsCost);v.put("deposit",deposit);v.put("paid",deposit);v.put("warranty_days",warranty);v.put("notes",notes);v.put("photo_uri",photoUri==null?"":photoUri);
+            long id=db.insert("service_orders",null,v);if(id<0)return -1;
+            if(deposit>0){ContentValues payment=new ContentValues();payment.put("service_order_id",id);payment.put("amount",deposit);payment.put("note","Uang muka saat penerimaan unit");payment.put("created_by","");db.insert("service_payments",null,payment);}
+            db.setTransactionSuccessful();return id;
+        }finally{db.endTransaction();}
     }
     public List<String[]> getServiceOrders() {
         List<String[]> rows=new ArrayList<>();try(Cursor c=getReadableDatabase().rawQuery("SELECT id,ticket_no,customer_name,phone,device_type,brand,model,complaint,diagnosis,technician,status,service_fee,parts_cost,total,deposit,paid,warranty_days,notes,created_at,photo_uri FROM service_orders ORDER BY id DESC",null)){while(c.moveToNext()){String[] r=new String[c.getColumnCount()];for(int i=0;i<r.length;i++)r[i]=c.getString(i);rows.add(r);}}return rows;
@@ -92,9 +105,23 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public int getTodayCompletedServiceCount(){try(Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM service_orders WHERE status IN ('SIAP DIAMBIL','SUDAH DIAMBIL') AND date(updated_at,'localtime')=date('now','localtime')",null)){return c.moveToFirst()?c.getInt(0):0;}}
     public int getReadyServiceCount(){try(Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM service_orders WHERE status='SIAP DIAMBIL'",null)){return c.moveToFirst()?c.getInt(0):0;}}
     public boolean updateServiceOrderPayment(long id,long paid) {
-        try(Cursor c=getReadableDatabase().rawQuery("SELECT total FROM service_orders WHERE id=?",new String[]{String.valueOf(id)})){if(!c.moveToFirst()||paid<0||paid>c.getLong(0))return false;}
-        ContentValues v=new ContentValues();v.put("paid",paid);v.put("updated_at",new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",java.util.Locale.getDefault()).format(new java.util.Date()));
-        return getWritableDatabase().update("service_orders",v,"id=?",new String[]{String.valueOf(id)})>0;
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{
+            long total,current;
+            try(Cursor c=db.rawQuery("SELECT total,paid FROM service_orders WHERE id=?",new String[]{String.valueOf(id)})){if(!c.moveToFirst())return false;total=c.getLong(0);current=c.getLong(1);}
+            if(paid<current||paid>total)return false;
+            long delta=paid-current;
+            if(delta>0){ContentValues payment=new ContentValues();payment.put("service_order_id",id);payment.put("amount",delta);payment.put("note","Pembayaran tiket servis");payment.put("created_by","");if(db.insert("service_payments",null,payment)<0)return false;}
+            ContentValues v=new ContentValues();v.put("paid",paid);v.put("updated_at",new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",java.util.Locale.getDefault()).format(new java.util.Date()));
+            if(db.update("service_orders",v,"id=?",new String[]{String.valueOf(id)})<=0)return false;
+            db.setTransactionSuccessful();return true;
+        }finally{db.endTransaction();}
+    }
+    public List<String[]> getAllServicePaymentsForExport(){
+        List<String[]> rows=new ArrayList<>();
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT o.ticket_no,o.customer_name,p.amount,p.note,p.created_by,p.created_at FROM service_payments p INNER JOIN service_orders o ON o.id=p.service_order_id ORDER BY p.id",null)){
+            while(c.moveToNext())rows.add(new String[]{c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),c.getString(5)});
+        }return rows;
     }
 
     @Override public void onOpen(SQLiteDatabase db) { super.onOpen(db); }
@@ -306,7 +333,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String sql="SELECT p.id,p.name,p.category,COALESCE(p.barcode,''),p.cost_price,p.sell_price,p.stock,"+
           "COALESCE((SELECT SUM(qty) FROM stock_movements m WHERE m.product_id=p.id AND m.kind='MASUK' AND COALESCE(m.note,'')='Stok awal'),0),"+
           "COALESCE((SELECT SUM(qty) FROM stock_movements m WHERE m.product_id=p.id AND m.kind='MASUK' AND COALESCE(m.note,'')<>'Stok awal'),0),"+
-          "COALESCE((SELECT SUM(qty) FROM stock_movements m WHERE m.product_id=p.id AND m.kind IN ('KELUAR','PENJUALAN','TIDAK_LAYAK')),0) "+
+          "COALESCE((SELECT SUM(qty) FROM stock_movements m WHERE m.product_id=p.id AND m.kind IN ('KELUAR','PENJUALAN','TIDAK_LAYAK','PEMAKAIAN_SERVIS')),0) "+
           "FROM products p ORDER BY p.name";
         try(Cursor c=getReadableDatabase().rawQuery(sql,null)){
             while(c.moveToNext())rows.add(new String[]{c.getString(0),c.getString(1),c.getString(2),c.getString(3),c.getString(4),c.getString(5),c.getString(6),c.getString(7),c.getString(8),c.getString(9)});
@@ -329,7 +356,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         try(Cursor c=getReadableDatabase().rawQuery("SELECT COALESCE(SUM(amount),0) FROM expenses WHERE date(created_at,'localtime')=date('now','localtime')",null)){return c.moveToFirst()?c.getLong(0):0;}
     }
     public long getTodayDrawerBalance(){
-        try(Cursor c=getReadableDatabase().rawQuery("SELECT COALESCE((SELECT SUM(total) FROM transactions WHERE date(created_at,'localtime')=date('now','localtime')),0)+COALESCE((SELECT SUM(amount) FROM cash_drawer_entries WHERE kind='MASUK' AND date(created_at,'localtime')=date('now','localtime')),0)-COALESCE((SELECT SUM(amount) FROM cash_drawer_entries WHERE kind='KELUAR' AND date(created_at,'localtime')=date('now','localtime')),0)-COALESCE((SELECT SUM(amount) FROM expenses WHERE date(created_at,'localtime')=date('now','localtime')),0)",null)){return c.moveToFirst()?c.getLong(0):0;}
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT COALESCE((SELECT SUM(total) FROM transactions WHERE date(created_at,'localtime')=date('now','localtime')),0)+COALESCE((SELECT SUM(amount) FROM cash_drawer_entries WHERE kind='MASUK' AND date(created_at,'localtime')=date('now','localtime')),0)-COALESCE((SELECT SUM(amount) FROM cash_drawer_entries WHERE kind='KELUAR' AND date(created_at,'localtime')=date('now','localtime')),0)-COALESCE((SELECT SUM(amount) FROM expenses WHERE date(created_at,'localtime')=date('now','localtime')),0)+COALESCE((SELECT SUM(amount) FROM service_payments WHERE date(created_at,'localtime')=date('now','localtime')),0)",null)){return c.moveToFirst()?c.getLong(0):0;}
     }
     public long addCashDrawerEntry(String kind,long amount,String note,String user){
         if((!"MASUK".equals(kind)&&!"KELUAR".equals(kind))||amount<=0||note==null||note.trim().isEmpty())return -1;
