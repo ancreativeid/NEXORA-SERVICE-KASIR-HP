@@ -747,7 +747,7 @@ public class MainActivity extends Activity {
     private void serviceOrderPaymentDialog(String[] r){
         EditText paid=field("Total pembayaran terkumpul");paid.setInputType(2);paid.setText(r[16]);
         new AlertDialog.Builder(this).setTitle("Catat Pembayaran Servis").setMessage("Total tagihan: "+money(Long.parseLong(r[14]))+"\nPembayaran hanya dapat ditambah, tidak dapat dikurangi. Setiap pembayaran baru otomatis masuk ke saldo laci dan riwayat.") .setView(paid).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{
-            try{long amount=val(paid);if(!database.updateServiceOrderPayment(Long.parseLong(r[0]),amount))throw new Exception("Pembayaran tidak valid atau melebihi total tagihan.");render();}
+            try{long amount=val(paid);if(!database.updateServiceOrderPayment(Long.parseLong(r[0]),amount,currentUserName))throw new Exception("Pembayaran tidak valid atau melebihi total tagihan.");render();}
             catch(Exception e){msg(e.getMessage());}
         }).show();
     }
@@ -1339,6 +1339,8 @@ public class MainActivity extends Activity {
                     for(String[] m:database.getAllStockMovementsForExport())csvText.append(csv(m[0])).append(",").append(csv(m[1])).append(",").append(m[2]).append(",").append(csv(m[3])).append(",").append(csv(m[4])).append("\n");
                     csvText.append("\nCATATAN SALDO LACI\nJenis,Nominal,Keterangan,Petugas,Tanggal\n");
                     for(String[] e:database.getAllCashDrawerEntriesForExport())csvText.append(csv(e[0])).append(",").append(e[1]).append(",").append(csv(e[2])).append(",").append(csv(e[3])).append(",").append(csv(e[4])).append("\n");
+                    csvText.append("\nPEMBAYARAN SERVIS\nNomor Tiket,Pelanggan,Nominal,Keterangan,Petugas,Tanggal\n");
+                    for(String[] p:database.getAllServicePaymentsForExport())csvText.append(csv(p[0])).append(",").append(csv(p[1])).append(",").append(p[2]).append(",").append(csv(p[3])).append(",").append(csv(p[4])).append(",").append(csv(p[5])).append("\n");
                     csvText.append("\nBARANG TIDAK LAYAK JUAL\nID,Produk,Jumlah,Jenis,Keterangan,Invoice,Input Oleh,Pemeriksa,Persetujuan,Status,Tanggal\n");
                     for(String[] r:database.getAllUnfitGoodsForExport())csvText.append(r[0]).append(",").append(csv(r[1])).append(",").append(r[2]).append(",").append(csv(r[3])).append(",").append(csv(r[4])).append(",").append(csv(r[5])).append(",").append(csv(r[6])).append(",").append(csv(r[7])).append(",").append(csv(r[8])).append(",").append(csv(r[9])).append(",").append(csv(r[10])).append("\n");
                     csvText.append("\nPENGELUARAN\nID,Nominal,Keterangan,Tanggal\n");
@@ -1598,6 +1600,10 @@ public class MainActivity extends Activity {
         lines.add("Total pengeluaran: "+money(totalExpenses));
         lines.add("Selisih penjualan - pengeluaran: "+money(totalSales-totalExpenses));
         lines.add("Jumlah produk terdaftar: "+products.size());
+        lines.add("");lines.add("PEMBAYARAN SERVIS");
+        List<String[]> servicePayments=database.getAllServicePaymentsForExport();
+        if(servicePayments.isEmpty())lines.add("Belum ada pembayaran servis tercatat pada buku pembayaran baru.");
+        for(String[] p:servicePayments)lines.add(p[5]+" | "+p[0]+" | "+p[1]+" | "+money(Long.parseLong(p[2]))+" | Petugas: "+p[4]);
         lines.add("");lines.add("REKAP TRANSAKSI");
         if(transactions.isEmpty())lines.add("Belum ada transaksi.");
         for(String[] t:transactions)lines.add(t[1]+" | "+t[2]+" | Kasir: "+(t[6]==null?"-":t[6])+" | "+money(Long.parseLong(t[3])));
