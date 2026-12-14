@@ -86,6 +86,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             while(c.moveToNext()){String[] r=new String[c.getColumnCount()];for(int i=0;i<r.length;i++)r[i]=c.getString(i);rows.add(r);}
         }return rows;
     }
+    public int getTodayCompletedServiceCount(){try(Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM service_orders WHERE status IN ('SIAP DIAMBIL','SUDAH DIAMBIL') AND date(updated_at,'localtime')=date('now','localtime')",null)){return c.moveToFirst()?c.getInt(0):0;}}
     public int getReadyServiceCount(){try(Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM service_orders WHERE status='SIAP DIAMBIL'",null)){return c.moveToFirst()?c.getInt(0):0;}}
     public boolean updateServiceOrderPayment(long id,long paid) {
         try(Cursor c=getReadableDatabase().rawQuery("SELECT total FROM service_orders WHERE id=?",new String[]{String.valueOf(id)})){if(!c.moveToFirst()||paid<0||paid>c.getLong(0))return false;}
