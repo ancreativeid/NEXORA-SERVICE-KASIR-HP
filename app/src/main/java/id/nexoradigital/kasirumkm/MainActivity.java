@@ -1037,14 +1037,13 @@ public class MainActivity extends Activity {
         if(!requireAdmin("Pengaturan toko dan data"))return;title("Pengaturan","Identitas toko dan pengelolaan data.");card("🏪 Identitas Toko","Nama, alamat, nomor telepon",()->open("Identitas Toko"));card("🖨 Cetak Struk / Printer","Cetak melalui layanan print Android; printer Bluetooth perlu dipasangkan dan layanan cetaknya tersedia.",()->open("Printer Bluetooth"));card("⬇ Backup Database Teknis","Simpan cadangan data servis, produk, transaksi, dan foto.",()->backup());card("⬆ Restore Database Teknis","Pulihkan data teknis dari file cadangan NEXORA.",()->restore());card("ⓘ Tentang Aplikasi","SERVICE & KASIR HP • "+LicenseManager.getPackage(this)+" • NEXORA DIGITAL",()->open("Tentang Aplikasi"));}
     
     private void profile(){
-        title("Profil & Akun","SERVICE & KASIR HP – "+LicenseManager.getPackage(this));
+        title("Profil & Akun","Akun pengguna dan informasi aktivasi lisensi aplikasi.");
         card("Sedang Login: "+currentUserName,currentUsername+" • "+(currentUserRole.equals("admin")?"ADMIN":"KASIR"),null);
         card("NEXORA DIGITAL","Teknologi Mudah, Bisnis Lebih Maju.",null);
-        card("Penyimpanan","Database produk, transaksi, dan akun disimpan di perangkat menggunakan SQLite.",null);
-        card("Mode penggunaan","Login dan fitur kasir dapat digunakan offline.",null);
-        card("Lisensi Aktif",LicenseManager.getPackage(this)+" • Lisensi permanen satu kali aktivasi",null);
-        card("ID Toko",LicenseManager.getStoreId(this),null);
-        button("Pengaturan Toko",()->open("Pengaturan"));
+        card("Penyimpanan","Database produk, transaksi, servis, dan akun disimpan di perangkat menggunakan SQLite.",null);
+        card("Mode penggunaan","Login dan fitur operasional dapat digunakan offline setelah lisensi aktif.",null);
+        card("Lisensi Aktif",LicenseManager.getPackage(this)+" • Permanen satu kali aktivasi\nID Aktivasi: "+LicenseManager.getStoreId(this),null);
+        button("Kelola Identitas Toko",()->open("Identitas Toko"));
         if(currentUserRole.equals("admin"))button("Kelola Akun Kasir",()->open("Akun Kasir"));
         button("KELUAR / GANTI AKUN",()->new AlertDialog.Builder(this).setTitle("Keluar dari akun?").setMessage("Anda akan kembali ke halaman login.").setNegativeButton("Batal",null).setPositiveButton("Keluar",(d,w)->{currentUserName="";currentUsername="";currentUserRole="cashier";pageHistory.clear();showAuth(false);}).show());
     }
