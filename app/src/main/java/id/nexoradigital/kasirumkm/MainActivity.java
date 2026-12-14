@@ -333,17 +333,79 @@ public class MainActivity extends Activity {
         }if(list.getChildCount()==0)list.addView(text("Belum ada produk. Tambahkan produk beserta fotonya.",13,MUTED,false));};
         refresh.run();search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){refresh.run();}public void afterTextChanged(android.text.Editable e){}});
     }
+    private LinearLayout productFormCard(String heading, View body){
+        LinearLayout panel=col();panel.setPadding(14,13,14,14);
+        panel.setBackground(shape(Color.WHITE,18,Color.rgb(205,220,244)));panel.setElevation(2f);
+        TextView label=text(heading,13,DARK,true);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=9;
+        panel.addView(label,lp);panel.addView(body,new LinearLayout.LayoutParams(-1,-2));
+        return panel;
+    }
+    private void addProductFormCard(LinearLayout target,String heading,View body){
+        LinearLayout panel=productFormCard(heading,body);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=11;
+        target.addView(panel,lp);
+    }
     private void productForm(String[] p){
         if(!requireAdmin("Tambah dan edit produk"))return;
         selectedProductImage=(p!=null&&p.length>7&&p[7]!=null)?p[7]:"";
-        LinearLayout f=col();EditText n=field("Nama produk wajib");AutoCompleteTextView cat=new AutoCompleteTextView(this);cat.setHint("Kategori (ketik untuk saran)");cat.setTextSize(14);cat.setSingleLine(true);cat.setPadding(14,13,14,13);cat.setBackground(shape(Color.WHITE,14,Color.rgb(211,222,244)));ArrayList<String> categoryNames=new ArrayList<>();for(String[] category:database.getCategories())categoryNames.add(category[1]);cat.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,categoryNames));cat.setThreshold(1);EditText bar=field("Barcode (opsional)"),cost=field("Harga modal"),sell=field("Harga jual"),stock=field("Jumlah stok");
-        EditText[] es={n,cat,bar,cost,sell,stock};for(EditText e:es)f.addView(e);
-        if(p==null&&!pendingBarcodeToRegister.isEmpty()){bar.setText(pendingBarcodeToRegister);pendingBarcodeToRegister="";}
-        Button scanProductCode=new Button(this);scanProductCode.setText("📷 Scan Barcode Produk");scanProductCode.setAllCaps(false);scanProductCode.setOnClickListener(v->{activeBarcodeField=bar;scanBarcode();});f.addView(scanProductCode);
-        TextView photoStatus=text(selectedProductImage.isEmpty()?"Foto belum dipilih":"Foto produk sudah dipilih",12,MUTED,false);f.addView(photoStatus);
-        Button choose=new Button(this);choose.setTypeface(poppins==null?Typeface.DEFAULT:poppins,Typeface.BOLD);choose.setText("Pilih Foto dari Galeri");choose.setAllCaps(false);f.addView(choose);choose.setOnClickListener(v->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");startActivityForResult(pick,106);});
+        LinearLayout form=col();form.setPadding(12,10,12,12);form.setBackgroundColor(BG);
+        EditText n=field("Contoh: Charger Type-C 20W");
+        AutoCompleteTextView cat=new AutoCompleteTextView(this);
+        cat.setHint("Pilih atau ketik kategori");cat.setTextSize(14);cat.setSingleLine(true);
+        cat.setPadding(14,13,14,13);cat.setTextColor(DARK);cat.setHintTextColor(MUTED);
+        cat.setBackground(shape(Color.WHITE,12,Color.rgb(211,222,244)));
+        ArrayList<String> categoryNames=new ArrayList<>();
+        for(String[] category:database.getCategories())categoryNames.add(category[1]);
+        cat.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,categoryNames));cat.setThreshold(1);
+        EditText bar=field("Masukkan barcode (opsional)"),cost=field("Harga modal (Rp)"),sell=field("Harga jual (Rp)"),stock=field("Jumlah stok awal");
+        EditText[] inputs={n,bar,cost,sell,stock};
+        for(EditText e:inputs){e.setTextColor(DARK);e.setHintTextColor(MUTED);}
         if(p!=null){n.setText(p[1]);cat.setText(p[2]);bar.setText(p[3]);cost.setText(p[4]);sell.setText(p[5]);stock.setText(p[6]);}
-        new AlertDialog.Builder(this).setTitle(p==null?"Tambah Produk":"Edit Produk").setView(f).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{try{if(n.getText().toString().trim().isEmpty())throw new Exception("Nama wajib diisi");if(p==null){String categoryName=cat.getText().toString().trim().isEmpty()?"Umum":cat.getText().toString().trim();database.addCategory(categoryName);long id=database.addProduct(n.getText().toString(),categoryName,bar.getText().toString(),val(cost),val(sell),(int)val(stock));if(id<0)throw new Exception("Barcode sudah digunakan atau data tidak valid");if(!selectedProductImage.isEmpty())database.setProductImage(id,selectedProductImage);}else{String categoryName=cat.getText().toString().trim().isEmpty()?"Umum":cat.getText().toString().trim();database.addCategory(categoryName);int updated=database.updateProduct(Long.parseLong(p[0]),n.getText().toString(),categoryName,bar.getText().toString(),val(cost),val(sell),(int)val(stock));if(updated<=0)throw new Exception("Produk tidak ditemukan, stok tidak boleh minus, atau barcode sudah digunakan");database.setProductImage(Long.parseLong(p[0]),selectedProductImage);}render();}catch(Exception e){msg("Gagal menyimpan: "+e.getMessage());}}).show();
+        if(p==null&&!pendingBarcodeToRegister.isEmpty()){bar.setText(pendingBarcodeToRegister);pendingBarcodeToRegister="";}
+        addProductFormCard(form,"① INFORMASI PRODUK",n);
+        addProductFormCard(form,"② KATEGORI PRODUK",cat);
+        LinearLayout barcodeBox=col();barcodeBox.addView(bar);
+        Button scanProductCode=new Button(this);scanProductCode.setText("▦  Scan Barcode dengan Kamera");scanProductCode.setAllCaps(false);
+        scanProductCode.setTextColor(GREEN);scanProductCode.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(231,240,255)));
+        scanProductCode.setOnClickListener(v->{activeBarcodeField=bar;scanBarcode();});
+        LinearLayout.LayoutParams scanLp=new LinearLayout.LayoutParams(-1,-2);scanLp.topMargin=8;barcodeBox.addView(scanProductCode,scanLp);
+        addProductFormCard(form,"③ KODE BARCODE",barcodeBox);
+        LinearLayout priceBox=col();priceBox.addView(cost);
+        LinearLayout.LayoutParams priceLp=new LinearLayout.LayoutParams(-1,-2);priceLp.topMargin=8;priceBox.addView(sell,priceLp);
+        addProductFormCard(form,"④ HARGA PRODUK",priceBox);
+        addProductFormCard(form,"⑤ STOK AWAL",stock);
+        LinearLayout photoBox=col();
+        TextView photoStatus=text(selectedProductImage.isEmpty()?"Belum ada foto produk dipilih":"✓ Foto produk sudah dipilih",12,MUTED,false);
+        photoBox.addView(photoStatus);
+        Button choose=new Button(this);choose.setTypeface(poppins==null?Typeface.DEFAULT:poppins,Typeface.BOLD);
+        choose.setText("＋  Pilih Foto dari Galeri");choose.setAllCaps(false);choose.setTextColor(Color.WHITE);
+        choose.setBackgroundTintList(android.content.res.ColorStateList.valueOf(GREEN));
+        LinearLayout.LayoutParams chooseLp=new LinearLayout.LayoutParams(-1,-2);chooseLp.topMargin=8;photoBox.addView(choose,chooseLp);
+        choose.setOnClickListener(v->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");startActivityForResult(pick,106);});
+        addProductFormCard(form,"⑥ FOTO PRODUK",photoBox);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.addView(form);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(p==null?"TAMBAH PRODUK":"EDIT PRODUK")
+            .setView(scroll).setNegativeButton("Batal",null).setPositiveButton("Simpan",null).create();
+        dialog.setOnShowListener(x->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            try{
+                if(n.getText().toString().trim().isEmpty())throw new Exception("Nama produk wajib diisi");
+                if(val(cost)<0||val(sell)<0||val(stock)<0)throw new Exception("Harga dan stok tidak boleh minus");
+                String categoryName=cat.getText().toString().trim().isEmpty()?"Umum":cat.getText().toString().trim();
+                database.addCategory(categoryName);
+                if(p==null){
+                    long id=database.addProduct(n.getText().toString().trim(),categoryName,bar.getText().toString().trim(),val(cost),val(sell),(int)val(stock));
+                    if(id<0)throw new Exception("Barcode sudah digunakan atau data tidak valid");
+                    if(!selectedProductImage.isEmpty())database.setProductImage(id,selectedProductImage);
+                }else{
+                    int updated=database.updateProduct(Long.parseLong(p[0]),n.getText().toString().trim(),categoryName,bar.getText().toString().trim(),val(cost),val(sell),(int)val(stock));
+                    if(updated<=0)throw new Exception("Produk tidak ditemukan, stok tidak boleh minus, atau barcode sudah digunakan");
+                    database.setProductImage(Long.parseLong(p[0]),selectedProductImage);
+                }
+                dialog.dismiss();render();
+            }catch(Exception e){msg("Gagal menyimpan: "+e.getMessage());}
+        }));
+        dialog.show();
     }
     private void categories(){
         if(!requireAdmin("Pengelolaan kategori"))return;
