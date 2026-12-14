@@ -10,8 +10,30 @@ android {
         applicationId 'id.nexoradigital.servicekasirhp'
         minSdk 23
         targetSdk 35
-        versionCode 1
-        versionName '1.0.0'
+        // A monotonically increasing code makes every GitHub build install as an update.
+        def ciRunNumber = System.getenv('GITHUB_RUN_NUMBER')
+        versionCode ciRunNumber == null ? 2 : (1000 + ciRunNumber.toInteger())
+        versionName ciRunNumber == null ? '1.0.0' : "1.0.${ciRunNumber}"
+    }
+
+    signingConfigs {
+        release {
+            def keystorePath = System.getenv('SERVICE_KEYSTORE_FILE')
+            if (keystorePath == null || keystorePath.trim().isEmpty()) {
+                throw new GradleException('SERVICE_KEYSTORE_FILE is missing. Configure the permanent GitHub signing secrets before building a release.')
+            }
+            storeFile file(keystorePath)
+            storePassword System.getenv('SERVICE_KEYSTORE_PASSWORD')
+            keyAlias System.getenv('SERVICE_KEY_ALIAS')
+            keyPassword System.getenv('SERVICE_KEY_PASSWORD')
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
     }
 
     dependencies {
