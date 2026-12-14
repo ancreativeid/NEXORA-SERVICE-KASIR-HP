@@ -211,6 +211,7 @@ public class MainActivity extends Activity {
         switch(currentPage){
             case "Beranda":dashboard();break;
             case "Kasir":cashier();break;
+            case "Servis":serviceOrders();break;
             case "Pengeluaran":expenses();break;
             case "Produk":products();break;
             case "Kategori":categories();break;
@@ -246,7 +247,7 @@ public class MainActivity extends Activity {
         panel.addView(brand);
         ScrollView menuScroll=new ScrollView(this);LinearLayout items=col();items.setPadding(10,8,10,18);menuScroll.addView(items);
         drawerHeading(items,"BERANDA");drawerItem(items,"Dashboard","Beranda");
-        drawerHeading(items,"OPERASIONAL");drawerItem(items,"Kasir","Kasir");
+        drawerHeading(items,"OPERASIONAL");drawerItem(items,"Manajemen Servis HP","Servis");drawerItem(items,"Kasir Sparepart","Kasir");
         if(isAdmin()){drawerItem(items,"Produk & Menu","Produk");drawerItem(items,"Kelola Kategori","Kategori");drawerItem(items,"Manajemen Stok","Stok");}
         drawerItem(items,"Pemeriksaan Barang","Pemeriksaan Barang");
         drawerHeading(items,"KEUANGAN");if(isAdmin()){drawerItem(items,"Catatan Saldo Laci","Saldo Laci");drawerItem(items,"Pengeluaran","Pengeluaran");}
@@ -285,7 +286,8 @@ public class MainActivity extends Activity {
             LinearLayout second=row();second.addView(statCard("SISA UANG LACI",money(drawer),"▣"),new LinearLayout.LayoutParams(0,-2,1));second.addView(statCard("TRANSAKSI HARI INI",String.valueOf(today[1]),"◷"),new LinearLayout.LayoutParams(0,-2,1));content.addView(second);
             card("＋ Catat Pengeluaran","Pengeluaran hari ini: "+money(expenses),()->open("Pengeluaran"));
         }
-        card("Mulai Transaksi Kasir","Pilih menu dengan gambar dan masukkan ke keranjang.",()->open("Kasir"));
+        card("Manajemen Servis HP","Terima unit, buat tiket, catat keluhan, diagnosa, teknisi, status pengerjaan, dan pembayaran.",()->open("Servis"));
+         card("Kasir Sparepart & Aksesori","Catat penjualan sparepart melalui transaksi kasir.",()->open("Kasir"));
         if("admin".equals(currentUserRole))card("Kelola Produk & Foto Menu","Tambah, ubah, dan atur stok menu.",()->open("Produk"));
         if(isAdmin())card("Catatan saldo laci","Lihat saldo, catat modal awal, kas masuk, kas keluar, dan riwayat laci.",()->open("Saldo Laci"));
     }
@@ -397,6 +399,62 @@ public class MainActivity extends Activity {
             new AlertDialog.Builder(this).setTitle(names[w]).setView(f).setNegativeButton("Batal",null).setPositiveButton("Kirim untuk Persetujuan",(x,y)->{try{int count=(int)val(qty);String why=reason.getText().toString().trim();if(count<=0||why.isEmpty()||examiner.getText().toString().trim().isEmpty())throw new Exception("Jumlah, jenis, dan nama pemeriksa wajib diisi.");long id=database.submitUnfitGoods(Long.parseLong(ps.get(w)[0]),ps.get(w)[1],count,why,notes.getText().toString(),invoice.getText().toString(),currentUserName,examiner.getText().toString());if(id<0)throw new Exception("Data gagal disimpan.");msg("Data tersimpan dengan status MENUNGGU. Stok belum berubah sampai disetujui Admin.");render();}catch(Exception e){msg(e.getMessage());}}).show();
         }).show();
     }
+
+    private void serviceOrders(){
+        if(!requireAdmin("Manajemen servis HP"))return;
+        title("Manajemen Servis HP","Tiket servis, data pelanggan, perangkat, diagnosa, progres, dan pembayaran tersimpan offline.");
+        button("＋ TERIMA UNIT SERVIS BARU",()->serviceOrderForm());
+        EditText search=field("Cari tiket / pelanggan / nomor HP / perangkat");content.addView(search);
+        LinearLayout list=col();content.addView(list);
+        Runnable refresh=()->{
+            list.removeAllViews();String q=search.getText().toString().toLowerCase(Locale.ROOT);
+            for(String[] r:database.getServiceOrders()){
+                String hay=(r[1]+" "+r[2]+" "+r[3]+" "+r[5]+" "+r[6]).toLowerCase(Locale.ROOT);if(!hay.contains(q))continue;
+                cardInto(list,r[1]+" • "+r[2],r[5]+" "+r[6]+" | "+r[10]+" | Tagihan "+money(Long.parseLong(r[13]))+" | Dibayar "+money(Long.parseLong(r[15])),()->serviceOrderDetail(Long.parseLong(r[0])));
+            }
+            if(list.getChildCount()==0)list.addView(text("Belum ada tiket servis. Tekan tombol di atas untuk menerima unit pertama.",13,MUTED,false));
+        };
+        refresh.run();search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){refresh.run();}public void afterTextChanged(android.text.Editable e){}});
+    }
+    private void cardInto(LinearLayout parent,String heading,String detail,Runnable action){
+        LinearLayout c=col();c.setPadding(14,13,14,13);c.setBackground(shape(Color.WHITE,18,Color.rgb(215,229,218)));c.addView(text(heading,15,DARK,true));c.addView(text(detail,12,MUTED,false));c.setOnClickListener(v->action.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=8;parent.addView(c,p);
+    }
+    private void serviceOrderForm(){
+        LinearLayout f=col();
+        EditText customer=field("Nama pelanggan *"),phone=field("Nomor WhatsApp / HP *"),device=field("Jenis perangkat (HP / Tablet)"),brand=field("Merek perangkat"),model=field("Model perangkat"),imei=field("IMEI / Serial (opsional)"),complaint=field("Keluhan pelanggan *"),diagnosis=field("Hasil pemeriksaan awal"),technician=field("Nama teknisi"),fee=field("Biaya jasa servis"),parts=field("Estimasi biaya sparepart"),deposit=field("Uang muka / DP"),warranty=field("Garansi servis (hari)"),notes=field("Catatan tambahan");
+        EditText[] fields={customer,phone,device,brand,model,imei,complaint,diagnosis,technician,fee,parts,deposit,warranty,notes};for(EditText e:fields)f.addView(e);
+        device.setText("HP");fee.setInputType(2);parts.setInputType(2);deposit.setInputType(2);warranty.setInputType(2);
+        ScrollView sc=new ScrollView(this);sc.addView(f);
+        new AlertDialog.Builder(this).setTitle("Terima Unit Servis").setView(sc).setNegativeButton("Batal",null).setPositiveButton("Simpan Tiket",(d,w)->{
+            try{
+                if(customer.getText().toString().trim().isEmpty()||phone.getText().toString().trim().isEmpty()||complaint.getText().toString().trim().isEmpty())throw new Exception("Nama pelanggan, nomor HP, dan keluhan wajib diisi.");
+                String ticket="SRV-"+new SimpleDateFormat("yyMMdd-HHmmss",Locale.US).format(new Date());
+                long id=database.createServiceOrder(ticket,customer.getText().toString(),phone.getText().toString(),device.getText().toString(),brand.getText().toString(),model.getText().toString(),imei.getText().toString(),complaint.getText().toString(),diagnosis.getText().toString(),technician.getText().toString(),val(fee),val(parts),val(deposit),(int)val(warranty),notes.getText().toString());
+                if(id<0)throw new Exception("Tiket gagal disimpan. Periksa data dan pastikan DP tidak melebihi total tagihan.");
+                msg("Tiket servis berhasil dibuat: "+ticket);render();
+            }catch(Exception e){msg(e.getMessage()==null?"Data tidak valid.":e.getMessage());}
+        }).show();
+    }
+    private void serviceOrderDetail(long id){
+        String[] r=database.getServiceOrder(id);if(r==null){msg("Tiket tidak ditemukan.");return;}
+        String detail="TIKET: "+r[1]+"\nPelanggan: "+r[2]+"\nWhatsApp: "+r[3]+"\nPerangkat: "+r[4]+" "+r[5]+" "+r[6]+"\nIMEI/Serial: "+r[7]+"\n\nKeluhan: "+r[8]+"\nDiagnosa: "+r[9]+"\nTeknisi: "+r[10]+"\nStatus: "+r[11]+"\n\nJasa: "+money(Long.parseLong(r[12]))+"\nSparepart: "+money(Long.parseLong(r[13]))+"\nTotal: "+money(Long.parseLong(r[14]))+"\nDP: "+money(Long.parseLong(r[15]))+"\nDibayar: "+money(Long.parseLong(r[16]))+"\nSisa: "+money(Long.parseLong(r[14])-Long.parseLong(r[16]))+"\nGaransi: "+r[17]+" hari\nCatatan: "+r[18];
+        new AlertDialog.Builder(this).setTitle("Detail Tiket Servis").setMessage(detail).setNeutralButton("Ubah Status",(d,w)->serviceOrderStatusDialog(r)).setPositiveButton("Catat Pembayaran",(d,w)->serviceOrderPaymentDialog(r)).setNegativeButton("Tutup",null).show();
+    }
+    private void serviceOrderStatusDialog(String[] r){
+        String[] statuses={"DITERIMA","DIPERIKSA","MENUNGGU SPAREPART","DALAM PENGERJAAN","SELESAI","DIAMBIL","BATAL"};
+        new AlertDialog.Builder(this).setTitle("Perbarui Status Servis").setItems(statuses,(d,w)->{
+            EditText diagnosis=field("Diagnosa / catatan teknisi");diagnosis.setText(r[9]);EditText tech=field("Nama teknisi");tech.setText(r[10]);LinearLayout box=col();box.addView(diagnosis);box.addView(tech);
+            new AlertDialog.Builder(this).setTitle(statuses[w]).setView(box).setNegativeButton("Batal",null).setPositiveButton("Simpan",(x,y)->{database.updateServiceOrderStatus(Long.parseLong(r[0]),statuses[w],diagnosis.getText().toString(),tech.getText().toString());render();}).show();
+        }).show();
+    }
+    private void serviceOrderPaymentDialog(String[] r){
+        EditText paid=field("Total pembayaran terkumpul");paid.setInputType(2);paid.setText(r[16]);
+        new AlertDialog.Builder(this).setTitle("Catat Pembayaran Servis").setMessage("Total tagihan: "+money(Long.parseLong(r[14]))).setView(paid).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{
+            try{long amount=val(paid);if(!database.updateServiceOrderPayment(Long.parseLong(r[0]),amount))throw new Exception("Pembayaran tidak valid atau melebihi total tagihan.");render();}
+            catch(Exception e){msg(e.getMessage());}
+        }).show();
+    }
+
     private void cashier(){
         title("Kasir","Pilih menu dari katalog bergambar untuk menambahkannya ke keranjang.");
         button("📷 Scan Barcode dengan Kamera",()->scanBarcode());
