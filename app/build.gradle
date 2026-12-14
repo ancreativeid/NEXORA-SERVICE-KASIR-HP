@@ -19,13 +19,11 @@ android {
     signingConfigs {
         release {
             def keystorePath = System.getenv('SERVICE_KEYSTORE_FILE')
-            if (keystorePath == null || keystorePath.trim().isEmpty()) {
-                throw new GradleException('SERVICE_KEYSTORE_FILE is missing. Configure the permanent GitHub signing secrets before building a release.')
-            }
-            storeFile file(keystorePath)
-            storePassword System.getenv('SERVICE_KEYSTORE_PASSWORD')
-            keyAlias System.getenv('SERVICE_KEY_ALIAS')
-            keyPassword System.getenv('SERVICE_KEY_PASSWORD')
+            // Workflow validates secrets before assembleRelease. A placeholder keeps debug tasks configurable.
+            storeFile file(keystorePath == null || keystorePath.trim().isEmpty() ? "$buildDir/unsigned-placeholder.jks" : keystorePath)
+            storePassword System.getenv('SERVICE_KEYSTORE_PASSWORD') ?: ''
+            keyAlias System.getenv('SERVICE_KEY_ALIAS') ?: ''
+            keyPassword System.getenv('SERVICE_KEY_PASSWORD') ?: ''
         }
     }
 
