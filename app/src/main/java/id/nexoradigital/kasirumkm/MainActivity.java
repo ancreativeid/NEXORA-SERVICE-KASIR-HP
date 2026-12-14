@@ -677,7 +677,7 @@ public class MainActivity extends Activity {
             try{
                 if(customer.getText().toString().trim().isEmpty()||phone.getText().toString().trim().isEmpty()||complaint.getText().toString().trim().isEmpty())throw new Exception("Nama pelanggan, nomor HP, dan keluhan wajib diisi.");
                 String ticket="SRV-"+new SimpleDateFormat("yyMMdd-HHmmss",Locale.US).format(new Date());
-                long id=database.createServiceOrder(ticket,customer.getText().toString(),phone.getText().toString(),device.getText().toString(),brand.getText().toString(),model.getText().toString(),imei.getText().toString(),complaint.getText().toString(),diagnosis.getText().toString(),technician.getText().toString(),val(fee),val(parts),val(deposit),(int)val(warranty),notes.getText().toString(),selectedServicePhoto);
+                long id=database.createServiceOrder(ticket,customer.getText().toString(),phone.getText().toString(),device.getText().toString(),brand.getText().toString(),model.getText().toString(),imei.getText().toString(),complaint.getText().toString(),diagnosis.getText().toString(),technician.getText().toString(),val(fee),val(parts),val(deposit),(int)val(warranty),notes.getText().toString(),selectedServicePhoto,currentUserName);
                 if(id<0)throw new Exception("Tiket gagal disimpan. Periksa data dan pastikan DP tidak melebihi total tagihan.");
                 msg("Tiket servis berhasil dibuat: "+ticket);render();
             }catch(Exception e){msg(e.getMessage()==null?"Data tidak valid.":e.getMessage());}
@@ -1033,7 +1033,7 @@ public class MainActivity extends Activity {
         button("Ekspor Laporan PDF",()->exportPdfReport());
     }
     private void settings(){
-        if(!requireAdmin("Pengaturan toko dan data"))return;title("Pengaturan","Identitas toko dan pengelolaan data.");card("🏪 Identitas Toko","Nama, alamat, nomor telepon",()->open("Identitas Toko"));card("🖨 Cetak Struk / Printer","Cetak melalui layanan print Android; printer Bluetooth perlu dipasangkan dan layanan cetaknya tersedia.",()->open("Printer Bluetooth"));card("⬇ Backup Database Teknis","Simpan cadangan data servis, produk, transaksi, dan foto.",()->backup());card("⬆ Restore Database Teknis","Pulihkan data teknis dari file cadangan NEXORA.",()->restore());card("ⓘ Tentang Aplikasi","SERVICE & KASIR HP • "+LicenseManager.getPackage(this)+" • NEXORA DIGITAL",()->open("Tentang Aplikasi"));}
+        if(!requireAdmin("Pengaturan toko dan data"))return;title("Pengaturan","Identitas toko dan pengelolaan data.");card("🏪 Identitas Toko","Nama, alamat, nomor telepon",()->open("Identitas Toko"));card("🖨 Cetak Struk / Printer","Cetak melalui layanan print Android; printer Bluetooth perlu dipasangkan dan layanan cetaknya tersedia.",()->open("Printer Bluetooth"));card("⬇ Backup Database Teknis","Simpan cadangan data servis, produk, transaksi, dan foto dalam file terenkripsi dengan kata sandi.",()->backup());card("⬆ Restore Database Teknis","Pulihkan data teknis dari file cadangan NEXORA.",()->restore());card("ⓘ Tentang Aplikasi","SERVICE & KASIR HP • "+LicenseManager.getPackage(this)+" • NEXORA DIGITAL",()->open("Tentang Aplikasi"));}
     
     private void profile(){
         title("Profil & Akun","Akun pengguna dan informasi aktivasi lisensi aplikasi.");
@@ -1210,7 +1210,7 @@ public class MainActivity extends Activity {
         TextView closing=text("Terima kasih telah menggunakan NEXORA DIGITAL.",12,MUTED,true);closing.setGravity(Gravity.CENTER);closing.setPadding(8,18,8,12);content.addView(closing);
     }
 
-    private void backup(){if(!requireAdmin("Backup database"))return;try{migrateImagesToAppStorage();}catch(Exception e){msg("Foto belum dapat diamankan. Buka ulang foto produk/logo yang bermasalah, lalu coba backup lagi. Detail: "+e.getMessage());return;}Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/zip");i.putExtra(Intent.EXTRA_TITLE,"backup-nexora-service-teknis.zip");startActivityForResult(i,101);}
+    private void backup(){if(!requireAdmin("Backup database"))return;try{migrateImagesToAppStorage();}catch(Exception e){msg("Foto belum dapat diamankan. Buka ulang foto produk/logo yang bermasalah, lalu coba backup lagi. Detail: "+e.getMessage());return;}Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/octet-stream");i.putExtra(Intent.EXTRA_TITLE,"backup-nexora-service-teknis.nxb");startActivityForResult(i,101);}
     private void promptBackupPassword(Uri destination){
         LinearLayout form=col();EditText pass=field("Kata sandi backup (minimal 8 karakter)"),confirm=field("Ulangi kata sandi backup");
         pass.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);confirm.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
