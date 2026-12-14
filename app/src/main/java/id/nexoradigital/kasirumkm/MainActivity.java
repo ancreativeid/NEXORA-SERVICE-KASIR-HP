@@ -250,7 +250,6 @@ public class MainActivity extends Activity {
         ScrollView menuScroll=new ScrollView(this);LinearLayout items=col();items.setPadding(10,8,10,18);menuScroll.addView(items);
         drawerHeading(items,"BERANDA");drawerItem(items,"Dashboard","Beranda");
         drawerHeading(items,"OPERASIONAL");drawerItem(items,"Manajemen Servis HP","Servis");drawerItem(items,"Data Pelanggan","Pelanggan");drawerItem(items,"Kasir & Manajemen Barang","Kasir Barang");
-        drawerItem(items,"Pemeriksaan Barang","Pemeriksaan Barang");
         drawerHeading(items,"KEUANGAN");if(isAdmin()){drawerItem(items,"Catatan Saldo Laci","Saldo Laci");drawerItem(items,"Pengeluaran","Pengeluaran");}
         drawerItem(items,"Riwayat Transaksi","Riwayat");
         if(isAdmin()){drawerHeading(items,"LAPORAN");drawerItem(items,"Laporan & Ekspor","Laporan");}
@@ -764,13 +763,12 @@ public class MainActivity extends Activity {
         card("🔧  Pemakaian Barang untuk Servis","Pilih sparepart dari stok dan catat pemakaiannya pada tiket servis. Stok berkurang otomatis.",()->open("Servis"));
         card("📊  Riwayat & Laporan","Lihat transaksi penjualan, pemakaian barang, pergerakan stok, dan ekspor laporan.",()->open("Riwayat"));
         if(isAdmin()){button("Kelola Kategori Produk",()->open("Kategori"));button("Manajemen Stok",()->open("Stok"));button("Laporan & Ekspor",()->open("Laporan"));}
-        button("Pemeriksaan Barang Tidak Layak Jual",()->open("Pemeriksaan Barang"));
+        card("⚠️  Pemeriksaan Barang Tidak Layak Jual","Catat barang retur, rusak, atau pemakaian sendiri. Pengajuan diperiksa Admin sebelum stok disesuaikan.",()->open("Pemeriksaan Barang"));
     }
 
     private void cashier(){
         title("Kasir","Pilih menu dari katalog bergambar untuk menambahkannya ke keranjang.");
         button("📷 Scan Barcode dengan Kamera",()->scanBarcode());
-        button("Catat Barang Tidak Layak Jual",()->open("Pemeriksaan Barang"));
         button("Masukkan Barcode Manual",()->{EditText e=field("Masukkan kode barcode");new AlertDialog.Builder(this).setTitle("Cari Barcode").setView(e).setNegativeButton("Batal",null).setPositiveButton("Cari",(d,w)->addByBarcode(e.getText().toString())).show();});
         LinearLayout categoryRow=row();TextView allChip=text("Semua",11,Color.WHITE,true);allChip.setPadding(12,8,12,8);allChip.setBackground(shape(Color.rgb(0,84,190),18,0));allChip.setOnClickListener(v->{selectedCategory="Semua";render();});categoryRow.addView(allChip);for(String[] category:database.getCategories()){TextView chip=text(category[1],11,DARK,true);chip.setPadding(12,8,12,8);chip.setBackground(shape(Color.WHITE,18,Color.rgb(211,222,244)));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,-2);cp.leftMargin=6;categoryRow.addView(chip,cp);chip.setOnClickListener(v->{selectedCategory=category[1];render();});}content.addView(categoryRow);
         List<String[]> products=database.getProducts();if(products.isEmpty()){card("Belum ada produk","Tambahkan produk dan foto terlebih dahulu.",()->open("Produk"));}
