@@ -510,13 +510,14 @@ public class MainActivity extends Activity {
     private void cashDrawer(){
         if(!requireAdmin("Catatan saldo laci"))return;title("Catatan Saldo Laci","Catat modal awal, kas masuk, dan kas keluar.");
         card("Saldo Laci Hari Ini",money(database.getTodayDrawerBalance()),null);
+        card("Petunjuk Pencatatan","Kas Keluar digunakan untuk penarikan/transfer uang dari laci. Pengeluaran digunakan untuk biaya operasional. Catat satu kejadian hanya di salah satu menu agar tidak terhitung dua kali.",null);
         button("＋ Catat Kas Masuk / Modal Awal",()->cashDrawerForm("MASUK"));button("－ Catat Kas Keluar",()->cashDrawerForm("KELUAR"));
         content.addView(text("Riwayat Catatan Saldo Laci",15,DARK,true));
         List<String[]> drawerEntries=database.getCashDrawerEntries();
         for(String[] e:drawerEntries)card(e[0]+" • "+money(Long.parseLong(e[1])),e[2]+"\n"+e[4]+" • "+e[3],null);
         if(drawerEntries.isEmpty())card("Belum ada catatan","Catatan kas masuk dan kas keluar akan tampil di sini.",null);
         card("Pengeluaran Operasional Hari Ini",money(database.getTodayExpenses()),()->open("Pengeluaran"));
-        content.addView(text("Saldo: penjualan (nilai transaksi) + kas masuk − kas keluar − pengeluaran. Uang kembalian tidak dihitung sebagai pemasukan.",11,MUTED,false));
+        content.addView(text("Saldo: penjualan + pembayaran servis + kas masuk − kas keluar − pengeluaran. Kas keluar untuk penarikan/transfer laci; pengeluaran untuk biaya operasional. Jangan catat kejadian yang sama di kedua menu.",11,MUTED,false));
     }
     private void cashDrawerForm(String kind){
         if(!requireAdmin("Pencatatan saldo laci"))return;LinearLayout f=col();EditText amount=field("Nominal (angka)"),note=field("Keterangan / sumber dana");f.addView(amount);f.addView(note);
@@ -653,7 +654,7 @@ public class MainActivity extends Activity {
         EditText customer=field("Nama pelanggan *"),phone=field("Nomor WhatsApp / HP *");
         EditText device=field("Jenis perangkat (HP / Tablet)"),brand=field("Merek perangkat"),model=field("Model perangkat"),imei=field("IMEI / Serial (opsional)");
         EditText complaint=field("Keluhan pelanggan *"),diagnosis=field("Hasil pemeriksaan awal"),technician=field("Nama teknisi");
-        EditText fee=field("Biaya jasa servis"),parts=field("Estimasi biaya sparepart"),deposit=field("Uang muka / DP");
+        EditText fee=field("Biaya jasa servis"),parts=field("Biaya sparepart manual (jika belum memilih barang dari stok)"),deposit=field("Uang muka / DP");
         EditText warranty=field("Garansi servis (hari)"),notes=field("Catatan tambahan");
         LinearLayout customerBox=serviceFormSection(f,"1. DATA PELANGGAN","Identitas pemilik unit yang melakukan servis.");
         serviceFormField(customerBox,customer);serviceFormField(customerBox,phone);
@@ -661,7 +662,7 @@ public class MainActivity extends Activity {
         serviceFormField(deviceBox,device);serviceFormField(deviceBox,brand);serviceFormField(deviceBox,model);serviceFormField(deviceBox,imei);
         LinearLayout issueBox=serviceFormSection(f,"3. KELUHAN & PEMERIKSAAN","Catat kondisi awal unit sebelum dikerjakan.");
         serviceFormMultiline(complaint);serviceFormMultiline(diagnosis);serviceFormField(issueBox,complaint);serviceFormField(issueBox,diagnosis);serviceFormField(issueBox,technician);
-        LinearLayout costBox=serviceFormSection(f,"4. BIAYA & UANG MUKA","Masukkan nominal angka tanpa titik atau simbol rupiah.");
+        LinearLayout costBox=serviceFormSection(f,"4. BIAYA & UANG MUKA","Biaya sparepart manual hanya untuk barang di luar stok aplikasi. Sparepart dari stok akan menambah tagihan otomatis saat dipilih, jadi jangan masukkan nilainya dua kali.");
         fee.setInputType(2);parts.setInputType(2);deposit.setInputType(2);
         serviceFormField(costBox,fee);serviceFormField(costBox,parts);serviceFormField(costBox,deposit);
         LinearLayout warrantyBox=serviceFormSection(f,"5. GARANSI & CATATAN","Lengkapi ketentuan garansi dan informasi tambahan.");
@@ -698,7 +699,7 @@ public class MainActivity extends Activity {
         serviceDetailItem(issue,"Keluhan Pelanggan",r[8]);serviceDetailItem(issue,"Diagnosis / Hasil Servis",r[9]);serviceDetailItem(issue,"Nama Teknisi",r[10]);
         LinearLayout cost=serviceFormSection(detail,"RINCIAN BIAYA","Ringkasan tagihan dan pembayaran servis.");
         long total=Long.parseLong(r[14]),paid=Long.parseLong(r[16]);
-        serviceDetailItem(cost,"Biaya Jasa",money(Long.parseLong(r[12])));serviceDetailItem(cost,"Biaya Sparepart",money(Long.parseLong(r[13])));
+        serviceDetailItem(cost,"Biaya Jasa",money(Long.parseLong(r[12])));serviceDetailItem(cost,"Biaya Sparepart",money(Long.parseLong(r[13])+toLong(r.length>21?r[21]:"0")));
         serviceDetailItem(cost,"TOTAL TAGIHAN",money(total));serviceDetailItem(cost,"Uang Muka / DP",money(Long.parseLong(r[15])));
         serviceDetailItem(cost,"Total Dibayar",money(paid));serviceDetailItem(cost,"Sisa Tagihan",money(Math.max(0,total-paid)));
         LinearLayout warranty=serviceFormSection(detail,"GARANSI & CATATAN","Ketentuan setelah perbaikan.");
@@ -745,7 +746,7 @@ public class MainActivity extends Activity {
     }
     private void serviceOrderPaymentDialog(String[] r){
         EditText paid=field("Total pembayaran terkumpul");paid.setInputType(2);paid.setText(r[16]);
-        new AlertDialog.Builder(this).setTitle("Catat Pembayaran Servis").setMessage("Total tagihan: "+money(Long.parseLong(r[14]))).setView(paid).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{
+        new AlertDialog.Builder(this).setTitle("Catat Pembayaran Servis").setMessage("Total tagihan: "+money(Long.parseLong(r[14]))+"\nPembayaran hanya dapat ditambah, tidak dapat dikurangi. Setiap pembayaran baru otomatis masuk ke saldo laci dan riwayat.") .setView(paid).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{
             try{long amount=val(paid);if(!database.updateServiceOrderPayment(Long.parseLong(r[0]),amount))throw new Exception("Pembayaran tidak valid atau melebihi total tagihan.");render();}
             catch(Exception e){msg(e.getMessage());}
         }).show();
@@ -1320,7 +1321,7 @@ public class MainActivity extends Activity {
             long[] v=database.getPeriodSummary(period);
             summary.add(new String[]{period,money(v[0]),String.valueOf(v[1]),money(v[1]==0?0:v[0]/v[1])});
         }
-        summary.add(new String[]{"PETUNJUK","Data diambil dari database lokal perangkat saat ekspor.","Stock opname diisi setelah hitung fisik.",""});
+        summary.add(new String[]{"PETUNJUK","Data diambil dari database lokal perangkat saat ekspor.","Pembayaran servis baru tercatat sejak pembaruan sistem ini.",""});
         names.add("Ringkasan");sheets.add(summary);
 
         List<String[]> transactions=new ArrayList<>();
@@ -1328,6 +1329,11 @@ public class MainActivity extends Activity {
         int no=1;
         for(String[] t:database.getAllTransactionsForExport())transactions.add(new String[]{String.valueOf(no++),t[1],t[2],t[6],t[3],t[4],t[5]});
         names.add("Rekap Transaksi");sheets.add(transactions);
+
+        List<String[]> servicePayments=new ArrayList<>();
+        servicePayments.add(new String[]{"Nomor Tiket","Pelanggan","Nominal Pembayaran","Keterangan","Petugas","Tanggal & Waktu"});
+        for(String[] p:database.getAllServicePaymentsForExport())servicePayments.add(p);
+        names.add("Pembayaran Servis");sheets.add(servicePayments);
 
         List<String[]> sales=new ArrayList<>();
         sales.add(new String[]{"No Invoice","Tanggal & Waktu","Kasir","Nama Produk","Barcode","Jumlah","Harga Satuan","Subtotal"});
