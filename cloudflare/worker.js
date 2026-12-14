@@ -1,3 +1,4 @@
+import { handleOrderRoutes } from "./orders.js";
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra }
 });
@@ -58,6 +59,8 @@ export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
     const url = new URL(request.url);
+    const orderResponse = await handleOrderRoutes(request, env, url);
+    if (orderResponse) return cors(orderResponse);
     if (request.method === "GET" && url.pathname === "/health")
       return cors(json({ ok: true, service: "NEXORA SERVICE & KASIR HP License API", version: 1 }));
     if (request.method === "GET" && (url.pathname === "/admin" || url.pathname === "/admin/license-tool"))
