@@ -133,17 +133,14 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.topMargin=8;screen.addView(intro,ip);
         LinearLayout panel=col();panel.setPadding(18,18,18,18);panel.setBackground(shape(Color.WHITE,22,Color.rgb(215,229,218)));
         LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=22;screen.addView(panel,pp);
-        TextView deviceLabel=text("ID PERANGKAT (KIRIM KE ADMIN NEXORA)",11,DARK,true);panel.addView(deviceLabel);
-        TextView deviceValue=text(LicenseManager.getDeviceId(this),11,MUTED,false);deviceValue.setTextIsSelectable(true);deviceValue.setPadding(10,12,10,12);deviceValue.setBackground(shape(BG,10,Color.rgb(215,229,218)));panel.addView(deviceValue);
-        Button copyDevice=new Button(this);copyDevice.setText("SALIN ID PERANGKAT");copyDevice.setAllCaps(false);panel.addView(copyDevice);
-        copyDevice.setOnClickListener(v->{((android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(android.content.ClipData.newPlainText("ID Perangkat NEXORA",LicenseManager.getDeviceId(this)));msg("ID perangkat berhasil disalin.");});
-        EditText code=field("Tempel kode lisensi digital di sini");code.setSingleLine(false);code.setMinLines(3);code.setMaxLines(5);code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);panel.addView(code);
-        TextView info=text("Lisensi diverifikasi langsung di perangkat. Aktivasi tidak membutuhkan internet.",11,MUTED,false);
+        EditText code=field("Contoh: NEXO-SERVICE-AB12-CD34");code.setSingleLine(true);code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);panel.addView(code);
+        TextView info=text("Aktivasi membutuhkan koneksi internet untuk memverifikasi lisensi. Setelah berhasil, aplikasi dapat digunakan secara offline pada perangkat ini.",11,MUTED,false);
         LinearLayout.LayoutParams infop=new LinearLayout.LayoutParams(-1,-2);infop.topMargin=8;panel.addView(info,infop);
         Button action=new Button(this);action.setText("AKTIFKAN LISENSI");action.setAllCaps(false);action.setTextColor(Color.WHITE);action.setTypeface(poppins==null?Typeface.DEFAULT:poppins,Typeface.BOLD);action.setBackgroundTintList(android.content.res.ColorStateList.valueOf(GREEN));
         LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=14;panel.addView(action,ap);
-        action.setOnClickListener(v->{String entered=code.getText().toString().trim();if(entered.length()<100){msg("Kode lisensi digital belum lengkap. Tempel seluruh kode yang diberikan admin.");return;}
-            LicenseManager.activate(this,entered,(success,message)->{if(isFinishing()||isDestroyed())return;if(success){msg(message);showAuth(database.countUsers()==0);}else msg(message);});
+        action.setOnClickListener(v->{String entered=code.getText().toString().trim().toUpperCase(java.util.Locale.ROOT);if(!entered.matches("NEXO-SERVICE-[A-F0-9]{4}-[A-F0-9]{4}")){msg("Format kode harus NEXO-SERVICE-XXXX-YYYY.");return;}
+            action.setEnabled(false);action.setText("MEMERIKSA LISENSI...");
+            LicenseManager.activate(this,entered,(success,message)->{if(isFinishing()||isDestroyed())return;action.setEnabled(true);action.setText("AKTIFKAN LISENSI");if(success){msg(message);showAuth(database.countUsers()==0);}else msg(message);});
         });
         TextView footer=text("NEXORA DIGITAL  •  Lisensi permanen satu kali aktivasi",10,MUTED,false);footer.setGravity(Gravity.CENTER);LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=22;screen.addView(footer,fp);setContentView(screen);
     }
