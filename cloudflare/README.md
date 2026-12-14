@@ -2,30 +2,54 @@
 
 Worker ini khusus untuk aplikasi NEXORA DIGITAL – SERVICE & KASIR HP. Jangan gunakan Worker Kasir UMKM Starter.
 
-## Persiapan Cloudflare
-1. Buat KV Namespace baru bernama `NEXORA_SERVICE_LICENSES`.
-2. Salin Namespace ID lalu ganti nilai `id` pada `wrangler.toml`.
-3. Buat Worker bernama `nexora-service-kasir-hp`, unggah isi `worker.js`, lalu deploy.
-4. Tambahkan binding KV:
+## Konfigurasi Cloudflare
+
+1. Pastikan Worker bernama `nexora-service-kasir-hp` sudah terhubung ke KV namespace.
+2. Binding KV:
    - Variable name: `LICENSES`
    - KV namespace: `NEXORA_SERVICE_LICENSES`
-5. Tambahkan Worker secret:
-   - Name: `ADMIN_API_SECRET`
-   - Value: buat rahasia panjang acak milik sendiri; jangan masukkan ke GitHub atau bagikan di chat.
+3. Pertahankan Worker secret yang sudah ada:
+   - `ADMIN_API_SECRET` — kata sandi admin API.
+4. Tambahkan satu Worker secret baru:
+   - Name: `LICENSE_PRIVATE_KEY_PKCS8`
+   - Value: seluruh isi file private key PKCS#8 yang diberikan terpisah kepada pemilik proyek.
+   - Jangan unggah private key ke GitHub, APK, atau chat publik. Jangan mengganti key setelah lisensi pelanggan diterbitkan karena lisensi yang sudah terbit diverifikasi menggunakan public key pasangannya yang tertanam di APK.
 
-## Pemeriksaan
-Buka `https://nexora-service-kasir-hp.ancreative-id.workers.dev/health`. Hasil yang diharapkan: JSON `ok: true`. Pastikan domain workers.dev yang tampil pada dashboard Cloudflare memang sama dengan URL yang ditanam di aplikasi.
+## Deploy
 
-## Membuat lisensi pelanggan
-Kirim POST ke `/admin/licenses` dengan header `Authorization: Bearer <ADMIN_API_SECRET>`, `Content-Type: application/json`, dan body JSON:
-`{"store_id":"TOKO-001"}`
+1. Buka file `cloudflare/worker.js` di repository.
+2. Salin seluruh isinya ke Worker Cloudflare `nexora-service-kasir-hp`.
+3. Klik Save and Deploy.
+4. Pastikan secret `ADMIN_API_SECRET`, `LICENSE_PRIVATE_KEY_PKCS8`, dan binding `LICENSES` masih terpasang.
+5. Periksa `/health` dan buka `/admin` untuk halaman penerbitan lisensi.
 
-Worker mengembalikan kode `NEXO-SERVICE-XXXX-YYYY`. Simpan kode tersebut dengan aman dan berikan kepada pemilik toko. Kode diikat ke satu perangkat saat aktivasi pertama. Jangan membuat lisensi uji sebelum Worker berhasil dideploy.
+## Cara menerbitkan lisensi
 
-## Aktivasi aplikasi
-Aplikasi mengirim POST ke `/v1/license/activate` dengan `code` dan `device_id`. Respons sukses harus memuat `ok`, `device_token`, `package: "SERVICE"`, `store_id`, dan `role: "owner"`.
+1. Buka `https://nexora-service-kasir-hp.ancreative-id.workers.dev/admin`.
+2. Masukkan nilai secret `ADMIN_API_SECRET` pada kolom Admin API Secret.
+3. Masukkan ID toko/nama toko.
+4. Minta pelanggan membuka APK yang menampilkan layar Aktivasi Lisensi, lalu salin **ID Perangkat**.
+5. Tempel ID Perangkat pelanggan ke halaman Admin, lalu tekan **Buat Kode Lisensi**.
+6. Salin seluruh kode digital yang dihasilkan dan kirim ke pelanggan.
+7. Pelanggan menempelkan seluruh kode tersebut ke kolom lisensi APK. Verifikasi dilakukan lokal/offline.
+
+## Arsitektur lisensi
+
+- Lisensi ditandatangani oleh Worker menggunakan RSA SHA-256.
+- Private key hanya berada di Worker secret `LICENSE_PRIVATE_KEY_PKCS8`.
+- APK hanya menyimpan public key untuk memverifikasi tanda tangan; tidak ada private key atau admin secret di APK.
+- Payload lisensi memuat package SERVICE, store_id, device_id, permanent=true, license_id, dan waktu penerbitan.
+- Lisensi terikat pada satu ID perangkat dan bersifat permanen.
+- Aktivasi di APK tidak melakukan HTTP request dan tidak membutuhkan internet.
+- Token lisensi yang sudah diverifikasi disimpan terenkripsi menggunakan Android Keystore.
+
+## Pemindahan perangkat
+
+Untuk perangkat pengganti, ambil ID Perangkat dari APK baru dan terbitkan lisensi baru melalui halaman Admin untuk ID perangkat tersebut. Catatan penting: karena lisensi offline bersifat permanen, lisensi lama tidak dapat dinonaktifkan dari jarak jauh pada perangkat lama yang tetap offline. Penggantian perangkat harus mengikuti kebijakan pemilik lisensi dan pelanggan.
 
 ## Catatan keamanan
-- Jangan pernah menyimpan `ADMIN_API_SECRET` di aplikasi Android.
-- Endpoint admin hanya boleh dipanggil dari perangkat/admin yang dipercaya melalui HTTPS.
-- Untuk reset perangkat, lakukan prosedur admin terautentikasi dengan mengubah record KV lisensi; jangan menghapus data aplikasi pelanggan tanpa backup.
+
+- Jangan pernah menyimpan `ADMIN_API_SECRET` atau private key di APK atau repository.
+- Jangan membagikan file private key. Simpan cadangan di tempat aman.
+- Jika private key hilang, lisensi baru tidak dapat diterbitkan dengan pasangan public key yang tertanam di APK. Jika key harus diganti, APK baru dengan public key baru perlu dirilis; lisensi lama tetap hanya dapat diverifikasi oleh public key lama.
+- Lisensi yang telah diterbitkan tetap dapat diverifikasi offline tanpa layanan Worker.
