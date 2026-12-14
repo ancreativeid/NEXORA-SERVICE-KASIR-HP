@@ -2,6 +2,10 @@ name: Publish APK GitHub Release
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/publish-apk-release.yml"
 
 permissions:
   actions: read
