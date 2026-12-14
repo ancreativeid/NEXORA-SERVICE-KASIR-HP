@@ -193,17 +193,18 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed(){if(!currentPage.equals("Beranda")||!pageHistory.isEmpty())back();else super.onBackPressed();}
     private void render(){
         if(!requireLicense())return;
-        getWindow().setStatusBarColor(Color.rgb(37,91,86));
+        getWindow().setStatusBarColor(Color.rgb(0,84,190));
         getWindow().setNavigationBarColor(Color.rgb(247,246,237));
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         root=col();root.setBackgroundColor(BG);
         root.setOnApplyWindowInsetsListener((v,insets)->{v.setPadding(0,insets.getSystemWindowInsetTop(),0,insets.getSystemWindowInsetBottom());return insets;});
-        LinearLayout h=row();h.setPadding(12,10,14,10);h.setBackgroundColor(Color.rgb(48,119,112));TextView menuButton=text("☰",27,Color.WHITE,true);menuButton.setGravity(Gravity.CENTER);menuButton.setPadding(8,4,12,4);menuButton.setOnClickListener(v->showNavigationDrawer());h.addView(menuButton);LinearLayout brand=row();brand.addView(brandLogo(76,54),new LinearLayout.LayoutParams(76,54));LinearLayout brandText=col();brandText.addView(text("NEXORA DIGITAL",13,Color.WHITE,true));brandText.addView(text("SERVICE & KASIR HP • SERVICE",9,Color.rgb(222,239,230),true));LinearLayout.LayoutParams brandTextLp=new LinearLayout.LayoutParams(-2,-2);brandTextLp.leftMargin=8;brand.addView(brandText,brandTextLp);h.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        if(!currentPage.equals("Beranda")){TextView b=text("← Kembali",14,Color.WHITE,true);b.setGravity(Gravity.CENTER);b.setPadding(14,9,14,9);b.setBackground(shape(Color.rgb(37,94,88),20,0));LinearLayout.LayoutParams backLp=new LinearLayout.LayoutParams(-2,-2);backLp.leftMargin=10;b.setOnClickListener(v->back());h.addView(b,backLp);}else h.addView(text("SERVICE & KASIR HP",12,Color.WHITE,true));
+        LinearLayout h=row();h.setPadding(12,10,14,10);h.setBackgroundColor(Color.rgb(0,84,190));TextView menuButton=text("☰",27,Color.WHITE,true);menuButton.setGravity(Gravity.CENTER);menuButton.setPadding(8,4,12,4);menuButton.setOnClickListener(v->showNavigationDrawer());h.addView(menuButton);LinearLayout brand=row();brand.addView(brandLogo(76,54),new LinearLayout.LayoutParams(76,54));LinearLayout brandText=col();brandText.addView(text("NEXORA DIGITAL",13,Color.WHITE,true));brandText.addView(text("SERVICE & KASIR HP • SERVICE",9,Color.rgb(222,239,230),true));LinearLayout.LayoutParams brandTextLp=new LinearLayout.LayoutParams(-2,-2);brandTextLp.leftMargin=8;brand.addView(brandText,brandTextLp);h.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+        if(!currentPage.equals("Beranda")){TextView b=text("← Kembali",14,Color.WHITE,true);b.setGravity(Gravity.CENTER);b.setPadding(14,9,14,9);b.setBackground(shape(Color.rgb(5,54,139),20,0));LinearLayout.LayoutParams backLp=new LinearLayout.LayoutParams(-2,-2);backLp.leftMargin=10;b.setOnClickListener(v->back());h.addView(b,backLp);}else h.addView(text("SERVICE & KASIR HP",12,Color.WHITE,true));
         root.addView(h);ScrollView sc=new ScrollView(this);content=col();content.setPadding(15,16,15,22);sc.addView(content);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
         switch(currentPage){
             case "Beranda":dashboard();break;
             case "Kasir":cashier();break;
+            case "Kasir Barang":inventoryHub();break;
             case "Servis":serviceOrders();break;
             case "Pelanggan":customerDirectory();break;
             case "Pengeluaran":expenses();break;
@@ -248,8 +249,7 @@ public class MainActivity extends Activity {
         panel.addView(brand);
         ScrollView menuScroll=new ScrollView(this);LinearLayout items=col();items.setPadding(10,8,10,18);menuScroll.addView(items);
         drawerHeading(items,"BERANDA");drawerItem(items,"Dashboard","Beranda");
-        drawerHeading(items,"OPERASIONAL");drawerItem(items,"Manajemen Servis HP","Servis");drawerItem(items,"Data Pelanggan","Pelanggan");drawerItem(items,"Kasir Sparepart","Kasir");
-        if(isAdmin()){drawerItem(items,"Kelola Kategori","Kategori");drawerItem(items,"Manajemen Stok","Stok");}
+        drawerHeading(items,"OPERASIONAL");drawerItem(items,"Manajemen Servis HP","Servis");drawerItem(items,"Data Pelanggan","Pelanggan");drawerItem(items,"Kasir & Manajemen Barang","Kasir Barang");
         drawerItem(items,"Pemeriksaan Barang","Pemeriksaan Barang");
         drawerHeading(items,"KEUANGAN");if(isAdmin()){drawerItem(items,"Catatan Saldo Laci","Saldo Laci");drawerItem(items,"Pengeluaran","Pengeluaran");}
         drawerItem(items,"Riwayat Transaksi","Riwayat");
@@ -533,10 +533,30 @@ public class MainActivity extends Activity {
             }catch(Exception e){msg(e.getMessage()==null?"Data tidak valid.":e.getMessage());}
         }).show();
     }
+
     private void serviceOrderDetail(long id){
         String[] r=database.getServiceOrder(id);if(r==null){msg("Tiket tidak ditemukan.");return;}
-        String detail="TIKET: "+r[1]+"\nPelanggan: "+r[2]+"\nWhatsApp: "+r[3]+"\nPerangkat: "+r[4]+" "+r[5]+" "+r[6]+"\nIMEI/Serial: "+r[7]+"\n\nKeluhan: "+r[8]+"\nDiagnosa: "+r[9]+"\nTeknisi: "+r[10]+"\nStatus: "+r[11]+"\n\nJasa: "+money(Long.parseLong(r[12]))+"\nSparepart: "+money(Long.parseLong(r[13]))+"\nTotal: "+money(Long.parseLong(r[14]))+"\nDP: "+money(Long.parseLong(r[15]))+"\nDibayar: "+money(Long.parseLong(r[16]))+"\nSisa: "+money(Long.parseLong(r[14])-Long.parseLong(r[16]))+"\nGaransi: "+r[17]+" hari\nCatatan: "+r[18];
-        new AlertDialog.Builder(this).setTitle("Detail Tiket Servis").setMessage(detail).setNeutralButton("Ubah Status",(d,w)->serviceOrderStatusDialog(r)).setPositiveButton("Catat Pembayaran",(d,w)->serviceOrderPaymentDialog(r)).setNegativeButton("Tutup",null).show();
+        List<String[]> used=database.getServiceParts(id);
+        StringBuilder detail=new StringBuilder("TIKET: "+r[1]+"\\nPelanggan: "+r[2]+"\\nWhatsApp: "+r[3]+"\\nPerangkat: "+r[4]+" "+r[5]+" "+r[6]+"\\nIMEI/Serial: "+r[7]+"\\n\\nKeluhan: "+r[8]+"\\nDiagnosa: "+r[9]+"\\nTeknisi: "+r[10]+"\\nStatus: "+r[11]+"\\n\\nJasa: "+money(Long.parseLong(r[12]))+"\\nSparepart: "+money(Long.parseLong(r[13]))+"\\nTotal: "+money(Long.parseLong(r[14]))+"\\nDP: "+money(Long.parseLong(r[15]))+"\\nDibayar: "+money(Long.parseLong(r[16]))+"\\nSisa: "+money(Long.parseLong(r[14])-Long.parseLong(r[16]))+"\\nGaransi: "+r[17]+" hari\\nCatatan: "+r[18]+"\\n\\nBARANG YANG DIGUNAKAN:");
+        if(used.isEmpty())detail.append("\\nBelum ada sparepart yang dicatat.");
+        else for(String[] p:used)detail.append("\\n• ").append(p[0]).append(" x").append(p[1]).append(" — ").append(money(Long.parseLong(p[2])));
+        new AlertDialog.Builder(this).setTitle("Detail Tiket Servis").setMessage(detail.toString())
+            .setNeutralButton("Tambah Sparepart",(d,w)->addServicePart(id))
+            .setPositiveButton("Catat Pembayaran",(d,w)->serviceOrderPaymentDialog(r))
+            .setNegativeButton("Ubah Status",(d,w)->serviceOrderStatusDialog(r)).show();
+    }
+    private void addServicePart(long serviceId){
+        List<String[]> products=database.getProducts();
+        if(products.isEmpty()){msg("Belum ada produk. Tambahkan barang melalui Manajemen Produk & Stok.");return;}
+        String[] labels=new String[products.size()];
+        for(int i=0;i<products.size();i++){String[] p=products.get(i);labels[i]=p[1]+" • "+money(Long.parseLong(p[5]))+" • Stok "+p[6];}
+        new AlertDialog.Builder(this).setTitle("Pilih Sparepart / Barang").setItems(labels,(dlg,which)->{
+            String[] p=products.get(which);EditText qty=field("Jumlah pemakaian");qty.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);qty.setText("1");
+            new AlertDialog.Builder(this).setTitle(p[1]).setMessage("Harga yang dibebankan ke pelanggan: "+money(Long.parseLong(p[5]))+" per unit\\nStok tersedia: "+p[6]).setView(qty).setNegativeButton("Batal",null).setPositiveButton("Tambahkan",(d,w)->{
+                try{int amount=Integer.parseInt(qty.getText().toString().trim());if(amount<=0)throw new Exception("Jumlah harus lebih dari 0.");if(!database.consumeServicePart(serviceId,Long.parseLong(p[0]),amount,currentUserName))throw new Exception("Stok tidak cukup atau pencatatan gagal.");msg("Sparepart berhasil dicatat. Stok otomatis berkurang dan biaya tiket servis diperbarui.");serviceOrderDetail(serviceId);}
+                catch(Exception e){msg(e.getMessage()==null?"Gagal mencatat sparepart.":e.getMessage());}
+            }).show();
+        }).show();
     }
     private void serviceOrderStatusDialog(String[] r){
         String[] statuses={"DITERIMA","DIPERIKSA","MENUNGGU SPAREPART","DALAM PENGERJAAN","SIAP DIAMBIL","SUDAH DIAMBIL","BATAL"};
@@ -551,6 +571,21 @@ public class MainActivity extends Activity {
             try{long amount=val(paid);if(!database.updateServiceOrderPayment(Long.parseLong(r[0]),amount))throw new Exception("Pembayaran tidak valid atau melebihi total tagihan.");render();}
             catch(Exception e){msg(e.getMessage());}
         }).show();
+    }
+
+
+    private void inventoryHub(){
+        title("Kasir & Manajemen Barang","Penjualan, stok, dan pemakaian barang untuk servis dalam satu tempat.");
+        LinearLayout hero=col();hero.setPadding(16,18,16,18);hero.setBackground(shape(Color.WHITE,22,Color.rgb(190,211,246)));
+        TextView icon=text("▣  🛒  🔧",28,GREEN,true);icon.setGravity(Gravity.CENTER);hero.addView(icon);
+        TextView caption=text("SPAREPART  •  AKSESORIS  •  HARDWARE",12,DARK,true);caption.setGravity(Gravity.CENTER);hero.addView(caption);
+        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=10;content.addView(hero,hp);
+        card("🛒  Kasir Penjualan","Jual sparepart, aksesoris, dan hardware dengan foto produk, barcode, keranjang, pembayaran, dan struk.",()->open("Kasir"));
+        card("📦  Manajemen Produk & Stok","Tambah/edit produk, foto, kategori, harga modal, harga jual, stok masuk/keluar, dan stok menipis.",()->open("Produk"));
+        card("🔧  Pemakaian Barang untuk Servis","Pilih sparepart dari stok dan catat pemakaiannya pada tiket servis. Stok berkurang otomatis.",()->open("Servis"));
+        card("📊  Riwayat & Laporan","Lihat transaksi penjualan, pemakaian barang, pergerakan stok, dan ekspor laporan.",()->open("Riwayat"));
+        if(isAdmin()){button("Kelola Kategori Produk",()->open("Kategori"));button("Manajemen Stok",()->open("Stok"));button("Laporan & Ekspor",()->open("Laporan"));}
+        button("Pemeriksaan Barang Tidak Layak Jual",()->open("Pemeriksaan Barang"));
     }
 
     private void cashier(){
