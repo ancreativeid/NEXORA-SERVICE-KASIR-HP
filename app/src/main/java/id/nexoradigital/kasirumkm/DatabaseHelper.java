@@ -88,7 +88,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         List<String[]> rows=new ArrayList<>();try(Cursor c=getReadableDatabase().rawQuery("SELECT id,ticket_no,customer_name,phone,device_type,brand,model,complaint,diagnosis,technician,status,service_fee,parts_cost,total,deposit,paid,warranty_days,notes,created_at,photo_uri FROM service_orders ORDER BY id DESC",null)){while(c.moveToNext()){String[] r=new String[c.getColumnCount()];for(int i=0;i<r.length;i++)r[i]=c.getString(i);rows.add(r);}}return rows;
     }
     public String[] getServiceOrder(long id) {
-        try(Cursor c=getReadableDatabase().rawQuery("SELECT id,ticket_no,customer_name,phone,device_type,brand,model,imei,complaint,diagnosis,technician,status,service_fee,parts_cost,total,deposit,paid,warranty_days,notes,created_at,photo_uri FROM service_orders WHERE id=?",new String[]{String.valueOf(id)})){if(c.moveToFirst()){String[] r=new String[c.getColumnCount()];for(int i=0;i<r.length;i++)r[i]=c.getString(i);return r;}}return null;
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT id,ticket_no,customer_name,phone,device_type,brand,model,imei,complaint,diagnosis,technician,status,service_fee,parts_cost,total,deposit,paid,warranty_days,notes,created_at,photo_uri,manual_parts_cost FROM service_orders WHERE id=?",new String[]{String.valueOf(id)})){if(c.moveToFirst()){String[] r=new String[c.getColumnCount()];for(int i=0;i<r.length;i++)r[i]=c.getString(i);return r;}}return null;
     }
     public boolean updateServiceOrderStatus(long id,String status,String diagnosis,String technician) {
         if(!java.util.Arrays.asList("DITERIMA","DIPERIKSA","MENUNGGU SPAREPART","DALAM PENGERJAAN","SIAP DIAMBIL","SUDAH DIAMBIL","BATAL").contains(status))return false;
@@ -435,11 +435,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public int countUsers(){try(Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM users",null)){return c.moveToFirst()?c.getInt(0):0;}}
     private String hashPassword(String password,String saltText) throws Exception {
-        byte[] salt=android.util.Base64.decode(saltText,android.util.Base64.NO_WRAP);
-        javax.crypto.SecretKeyFactory factory=javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1");
-        javax.crypto.spec.PBEKeySpec spec=new javax.crypto.spec.PBEKeySpec(password.toCharArray(),salt,120000,256);
-        byte[] hash=factory.generateSecret(spec).getEncoded();spec.clearPassword();
-        return android.util.Base64.encodeToString(hash,android.util.Base64.NO_WRAP);
+        boolean modern=saltText!=null&&saltText.startsWith("v2:");
+        String encoded=modern?saltText.substring(3):saltText;
+        byte[] salt=android.util.Base64.decode(encoded,android.util.Base64.NO_WRAP);
+        String algorithm=modern?"PBKDF2WithHmacSHA256":"PBKDF2WithHmacSHA1";
+        javax.crypto.SecretKeyFactory factory;
+        try{factory=javax.crypto.SecretKeyFactory.getInstance(algorithm);}
+        catch(Exception unavailable){factory=javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA1");}
+        javax.crypto.spec.PBEKeySpec spec=new javax.crypto.spec.PBEKeySpec(password.toCharArray(),salt,modern?210000:120000,256);
+        try{return android.util.Base64.encodeToString(factory.generateSecret(spec).getEncoded(),android.util.Base64.NO_WRAP);}
+        finally{spec.clearPassword();}
     }
     public boolean createUser(String username,String displayName,String password,String role){
         try{
@@ -447,7 +452,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             String n=displayName==null?"":displayName.trim();
             if(u.length()<3||n.isEmpty()||password==null||password.length()<6)return false;
             byte[] salt=new byte[16];new java.security.SecureRandom().nextBytes(salt);
-            String saltText=android.util.Base64.encodeToString(salt,android.util.Base64.NO_WRAP);
+            String saltText="v2:"+android.util.Base64.encodeToString(salt,android.util.Base64.NO_WRAP);
             String hash=hashPassword(password,saltText);
             ContentValues v=new ContentValues();v.put("username",u);v.put("display_name",n);v.put("password_hash",hash);v.put("password_salt",saltText);v.put("role",role==null?"cashier":role);
             return getWritableDatabase().insert("users",null,v)>0;
@@ -457,9 +462,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String u=username==null?"":username.trim().toLowerCase(java.util.Locale.ROOT);
         try(Cursor c=getReadableDatabase().rawQuery("SELECT id,username,display_name,password_hash,password_salt,role FROM users WHERE username=? AND active=1",new String[]{u})){
             if(!c.moveToFirst())return null;
-            String expected=c.getString(3),actual=hashPassword(password==null?"":password,c.getString(4));
+            String expected=c.getString(3),storedSalt=c.getString(4),actual=hashPassword(password==null?"":password,storedSalt);
             byte[] a=android.util.Base64.decode(expected,android.util.Base64.NO_WRAP),b=android.util.Base64.decode(actual,android.util.Base64.NO_WRAP);
             if(!java.security.MessageDigest.isEqual(a,b))return null;
+            if(storedSalt==null||!storedSalt.startsWith("v2:")){
+                byte[] fresh=new byte[16];new java.security.SecureRandom().nextBytes(fresh);
+                String upgradedSalt="v2:"+android.util.Base64.encodeToString(fresh,android.util.Base64.NO_WRAP);
+                String upgradedHash=hashPassword(password==null?"":password,upgradedSalt);
+                ContentValues upgrade=new ContentValues();upgrade.put("password_salt",upgradedSalt);upgrade.put("password_hash",upgradedHash);
+                getWritableDatabase().update("users",upgrade,"id=?",new String[]{c.getString(0)});
+            }
             return new String[]{c.getString(0),c.getString(1),c.getString(2),c.getString(5)};
         }catch(Exception e){return null;}
     }
