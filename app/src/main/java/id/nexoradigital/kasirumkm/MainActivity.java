@@ -416,9 +416,31 @@ public class MainActivity extends Activity {
         if(!requireAdmin("Pengelolaan kategori"))return;EditText e=field("Nama kategori");if(old!=null)e.setText(old[1]);new AlertDialog.Builder(this).setTitle(old==null?"Kategori Baru":"Edit Kategori").setView(e).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{String n=e.getText().toString().trim();if(n.isEmpty())msg("Nama kategori wajib diisi");else{long r=old==null?database.addCategory(n):database.updateCategory(Long.parseLong(old[0]),n);if(r<0)msg("Kategori sudah ada atau gagal disimpan");render();}}).show();}
     private void stock(){
         if(!requireAdmin("Manajemen stok"))return;
-        title("Manajemen Stok","Stok masuk, stok keluar, stock opname, dan riwayat mutasi.");button("＋ Stok Masuk",()->stockForm(true));button("－ Stok Keluar",()->stockForm(false));button("Stock Opname / Hitung Fisik",()->stockOpnameForm());
-        button("Ekspor Mutasi & Stok ke Excel",()->exportExcel(false));gap();content.addView(text("Riwayat Pergerakan Stok",16,DARK,true));
+        title("Manajemen Stok","Kelola stok masuk, stok keluar, dan penyesuaian hasil hitung fisik.");
+        LinearLayout actions=col();actions.setPadding(0,4,0,4);
+        addProductFormCard(actions,"＋ STOK MASUK",text("Tambah persediaan produk ke stok toko.",12,MUTED,false),()->stockForm(true));
+        addProductFormCard(actions,"－ STOK KELUAR",text("Catat barang keluar selain transaksi penjualan.",12,MUTED,false),()->stockForm(false));
+        addProductFormCard(actions,"▦ STOCK OPNAME",text("Cocokkan stok sistem dengan jumlah fisik.",12,MUTED,false),()->stockOpnameForm());
+        content.addView(actions);button("Ekspor Mutasi & Stok ke Excel",()->exportExcel(false));gap();content.addView(text("Riwayat Pergerakan Stok",16,DARK,true));
         for(String[] m:database.getStockMovements())card(m[0],m[1]+" "+m[2]+" • "+m[3]+"\n"+m[4],null);
+    }
+    private void stockForm(boolean incoming){
+        if(!requireAdmin("Perubahan stok"))return;
+        List<String[]> ps=database.getProducts();if(ps.isEmpty()){msg("Tambahkan produk terlebih dahulu.");return;}
+        String[] names=new String[ps.size()];for(int i=0;i<ps.size();i++)names[i]=ps.get(i)[1]+" (stok "+ps.get(i)[6]+")";
+        new AlertDialog.Builder(this).setTitle(incoming?"Pilih produk untuk stok masuk":"Pilih produk untuk stok keluar").setItems(names,(d,which)->{
+            EditText q=field("Masukkan jumlah barang"),unit=field("Satuan (pcs, kg, liter)"),invoice=field("Kode invoice / surat"),date=field("Tanggal (YYYY-MM-DD)"),note=field("Keterangan / alasan perubahan stok");
+            date.setText(new SimpleDateFormat("yyyy-MM-dd",Locale.getDefault()).format(new Date()));unit.setText("pcs");
+            LinearLayout f=col();f.setPadding(4,6,4,4);
+            addProductFormCard(f,"① PRODUK",text(ps.get(which)[1],14,DARK,true));
+            addProductFormCard(f,"② JUMLAH "+(incoming?"STOK MASUK":"STOK KELUAR"),q);
+            addProductFormCard(f,"③ SATUAN",unit);
+            addProductFormCard(f,"④ INVOICE / SURAT (OPSIONAL)",invoice);
+            addProductFormCard(f,"⑤ TANGGAL",date);
+            addProductFormCard(f,"⑥ KETERANGAN",note);
+            ScrollView formScroll=new ScrollView(this);formScroll.setFillViewport(false);formScroll.addView(f);
+            new AlertDialog.Builder(this).setTitle(incoming?"Form Stok Masuk":"Form Stok Keluar").setView(formScroll).setNegativeButton("Batal",null).setPositiveButton("Simpan",(x,y)->{try{int qty=(int)val(q);if(qty<=0)throw new Exception("Jumlah harus lebih dari nol");if(!database.changeStock(Long.parseLong(ps.get(which)[0]),qty,incoming,note.getText().toString(),invoice.getText().toString(),unit.getText().toString(),date.getText().toString(),currentUserName))throw new Exception("Stok tidak cukup atau data tidak valid");render();}catch(Exception e){msg(e.getMessage());}}).show();
+        }).show();
     }
     private void stockForm(boolean incoming){
         if(!requireAdmin("Perubahan stok"))return;
