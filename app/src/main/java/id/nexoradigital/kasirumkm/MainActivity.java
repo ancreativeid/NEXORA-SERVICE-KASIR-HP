@@ -184,12 +184,12 @@ public class MainActivity extends Activity {
     }
     private void open(String p){
         if(!requireLicense())return;
-        if(!isAdmin()&&!Arrays.asList("Beranda","Kasir","Riwayat","Profil","Pemeriksaan Barang").contains(p)){msg("Menu ini hanya dapat diakses oleh Admin.");return;}
+        if(!isAdmin()&&!Arrays.asList("Beranda","Kasir","Kasir Barang","Riwayat","Profil","Pemeriksaan Barang").contains(p)){msg("Menu ini hanya dapat diakses oleh Admin.");return;}
         if(p.equals("Beranda")){showHome();return;}
         if(p.equals(currentPage))return;
         pageHistory.add(currentPage);currentPage=p;render();
     }
-    private void back(){if(!pageHistory.isEmpty()){String previous=pageHistory.remove(pageHistory.size()-1);if(!isAdmin()&&!Arrays.asList("Beranda","Kasir","Riwayat","Profil","Pemeriksaan Barang").contains(previous)){pageHistory.clear();showHome();return;}currentPage=previous;render();}else showHome();}
+    private void back(){if(!pageHistory.isEmpty()){String previous=pageHistory.remove(pageHistory.size()-1);if(!isAdmin()&&!Arrays.asList("Beranda","Kasir","Kasir Barang","Riwayat","Profil","Pemeriksaan Barang").contains(previous)){pageHistory.clear();showHome();return;}currentPage=previous;render();}else showHome();}
     @Override public void onBackPressed(){if(!currentPage.equals("Beranda")||!pageHistory.isEmpty())back();else super.onBackPressed();}
     private void render(){
         if(!requireLicense())return;
