@@ -687,13 +687,42 @@ public class MainActivity extends Activity {
     private void serviceOrderDetail(long id){
         String[] r=database.getServiceOrder(id);if(r==null){msg("Tiket tidak ditemukan.");return;}
         List<String[]> used=database.getServiceParts(id);
-        StringBuilder detail=new StringBuilder("TIKET: "+r[1]+"\nPelanggan: "+r[2]+"\nWhatsApp: "+r[3]+"\nPerangkat: "+r[4]+" "+r[5]+" "+r[6]+"\nIMEI/Serial: "+r[7]+"\n\nKeluhan: "+r[8]+"\nDiagnosa: "+r[9]+"\nTeknisi: "+r[10]+"\nStatus: "+r[11]+"\n\nJasa: "+money(Long.parseLong(r[12]))+"\nSparepart: "+money(Long.parseLong(r[13]))+"\nTotal: "+money(Long.parseLong(r[14]))+"\nDP: "+money(Long.parseLong(r[15]))+"\nDibayar: "+money(Long.parseLong(r[16]))+"\nSisa: "+money(Long.parseLong(r[14])-Long.parseLong(r[16]))+"\nGaransi: "+r[17]+" hari\nCatatan: "+r[18]+"\n\nBARANG YANG DIGUNAKAN:");
-        if(used.isEmpty())detail.append("\nBelum ada sparepart yang dicatat.");
-        else for(String[] p:used)detail.append("\n• ").append(p[0]).append(" x").append(p[1]).append(" — ").append(money(Long.parseLong(p[2])));
-        new AlertDialog.Builder(this).setTitle("Detail Tiket Servis").setMessage(detail.toString())
+        LinearLayout detail=col();detail.setPadding(12,6,12,12);
+        LinearLayout ticket=serviceFormSection(detail,"INFORMASI TIKET","Nomor tiket dan perkembangan pekerjaan.");
+        serviceDetailItem(ticket,"Nomor Tiket",r[1]);
+        TextView status=text(r[11],13,Color.rgb(0,84,190),true);status.setPadding(12,10,12,10);status.setBackground(shape(Color.rgb(230,240,255),12,Color.rgb(190,211,246)));ticket.addView(status);
+        LinearLayout customer=serviceFormSection(detail,"DATA PELANGGAN","Informasi pemilik unit.");
+        serviceDetailItem(customer,"Nama Pelanggan",r[2]);serviceDetailItem(customer,"Nomor WhatsApp",r[3]);
+        LinearLayout device=serviceFormSection(detail,"DATA UNIT / PERANGKAT","Identitas perangkat yang diterima.");
+        serviceDetailItem(device,"Jenis Perangkat",r[4]);serviceDetailItem(device,"Merek",r[5]);serviceDetailItem(device,"Model",r[6]);serviceDetailItem(device,"IMEI / Serial",r[7]);
+        LinearLayout issue=serviceFormSection(detail,"KELUHAN & HASIL PEMERIKSAAN","Catatan kondisi unit dan pekerjaan teknisi.");
+        serviceDetailItem(issue,"Keluhan Pelanggan",r[8]);serviceDetailItem(issue,"Diagnosis / Hasil Servis",r[9]);serviceDetailItem(issue,"Nama Teknisi",r[10]);
+        LinearLayout cost=serviceFormSection(detail,"RINCIAN BIAYA","Ringkasan tagihan dan pembayaran servis.");
+        long total=Long.parseLong(r[14]),paid=Long.parseLong(r[16]);
+        serviceDetailItem(cost,"Biaya Jasa",money(Long.parseLong(r[12])));serviceDetailItem(cost,"Biaya Sparepart",money(Long.parseLong(r[13])));
+        serviceDetailItem(cost,"TOTAL TAGIHAN",money(total));serviceDetailItem(cost,"Uang Muka / DP",money(Long.parseLong(r[15])));
+        serviceDetailItem(cost,"Total Dibayar",money(paid));serviceDetailItem(cost,"Sisa Tagihan",money(Math.max(0,total-paid)));
+        LinearLayout warranty=serviceFormSection(detail,"GARANSI & CATATAN","Ketentuan setelah perbaikan.");
+        serviceDetailItem(warranty,"Masa Garansi",r[17]+" hari");serviceDetailItem(warranty,"Catatan Tambahan",r[18]);
+        LinearLayout parts=serviceFormSection(detail,"SPAREPART YANG DIGUNAKAN","Barang yang dipakai untuk menyelesaikan servis.");
+        if(used.isEmpty())serviceDetailItem(parts,"Informasi","Belum ada sparepart yang dicatat.");
+        else for(String[] p:used){
+            LinearLayout item=col();item.setPadding(11,10,11,10);item.setBackground(shape(Color.rgb(247,250,255),12,Color.rgb(211,226,250)));
+            item.addView(text(p[0],13,DARK,true));item.addView(text("Jumlah: "+p[1]+"  •  Total: "+money(Long.parseLong(p[2])),12,MUTED,false));
+            LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.topMargin=7;parts.addView(item,ip);
+        }
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(detail);
+        new AlertDialog.Builder(this).setTitle("Detail Tiket Servis").setView(scroll)
             .setNeutralButton("Tambah Sparepart",(d,w)->addServicePart(id))
             .setPositiveButton("Catat Pembayaran",(d,w)->serviceOrderPaymentDialog(r))
             .setNegativeButton("Ubah Status",(d,w)->serviceOrderStatusDialog(r)).show();
+    }
+    private void serviceDetailItem(LinearLayout parent,String label,String value){
+        LinearLayout item=col();item.setPadding(10,8,10,8);item.setBackground(shape(Color.rgb(247,250,255),11,Color.rgb(220,230,246)));
+        item.addView(text(label,10,MUTED,true));
+        TextView val=text(value==null||value.trim().isEmpty()?"—":value,13,DARK,false);
+        val.setPadding(0,3,0,0);item.addView(val);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=6;parent.addView(item,lp);
     }
     private void addServicePart(long serviceId){
         List<String[]> products=database.getProducts();
