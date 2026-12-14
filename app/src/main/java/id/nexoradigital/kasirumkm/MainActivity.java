@@ -489,7 +489,7 @@ public class MainActivity extends Activity {
         photoPick.setOnClickListener(v->{Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT);pick.addCategory(Intent.CATEGORY_OPENABLE);pick.setType("image/*");startActivityForResult(pick,109);});
         device.setText("HP");
         ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.addView(f);
-        new AlertDialog.Builder(this).setTitle("Terima Unit Servis").setView(sc,0,0,0,0).setNegativeButton("Batal",null).setPositiveButton("Simpan Tiket",(d,w)->{
+        new AlertDialog.Builder(this).setTitle("Terima Unit Servis").setView(sc).setNegativeButton("Batal",null).setPositiveButton("Simpan Tiket",(d,w)->{
             try{
                 if(customer.getText().toString().trim().isEmpty()||phone.getText().toString().trim().isEmpty()||complaint.getText().toString().trim().isEmpty())throw new Exception("Nama pelanggan, nomor HP, dan keluhan wajib diisi.");
                 String ticket="SRV-"+new SimpleDateFormat("yyMMdd-HHmmss",Locale.US).format(new Date());
