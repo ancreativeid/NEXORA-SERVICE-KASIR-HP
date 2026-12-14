@@ -104,14 +104,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
     public int getTodayCompletedServiceCount(){try(Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM service_orders WHERE status IN ('SIAP DIAMBIL','SUDAH DIAMBIL') AND date(updated_at,'localtime')=date('now','localtime')",null)){return c.moveToFirst()?c.getInt(0):0;}}
     public int getReadyServiceCount(){try(Cursor c=getReadableDatabase().rawQuery("SELECT COUNT(*) FROM service_orders WHERE status='SIAP DIAMBIL'",null)){return c.moveToFirst()?c.getInt(0):0;}}
-    public boolean updateServiceOrderPayment(long id,long paid) {
+    public boolean updateServiceOrderPayment(long id,long paid,String createdBy) {
         SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
         try{
             long total,current;
             try(Cursor c=db.rawQuery("SELECT total,paid FROM service_orders WHERE id=?",new String[]{String.valueOf(id)})){if(!c.moveToFirst())return false;total=c.getLong(0);current=c.getLong(1);}
             if(paid<current||paid>total)return false;
             long delta=paid-current;
-            if(delta>0){ContentValues payment=new ContentValues();payment.put("service_order_id",id);payment.put("amount",delta);payment.put("note","Pembayaran tiket servis");payment.put("created_by","");if(db.insert("service_payments",null,payment)<0)return false;}
+            if(delta>0){ContentValues payment=new ContentValues();payment.put("service_order_id",id);payment.put("amount",delta);payment.put("note","Pembayaran tiket servis");payment.put("created_by",createdBy==null?"":createdBy);if(db.insert("service_payments",null,payment)<0)return false;}
             ContentValues v=new ContentValues();v.put("paid",paid);v.put("updated_at",new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",java.util.Locale.getDefault()).format(new java.util.Date()));
             if(db.update("service_orders",v,"id=?",new String[]{String.valueOf(id)})<=0)return false;
             db.setTransactionSuccessful();return true;
