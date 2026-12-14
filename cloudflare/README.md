@@ -1,50 +1,62 @@
 # Cloudflare Worker — NEXORA SERVICE & KASIR HP
 
-Worker ini khusus untuk aplikasi NEXORA DIGITAL SERVICE & KASIR HP. Proses lisensi mengikuti pola NEXORA KASIR UMKM STARTER: kode pendek, aktivasi online, token perangkat disimpan aman di aplikasi, lalu aplikasi dapat dipakai offline.
+Worker ini melayani aktivasi lisensi aplikasi SERVICE dan formulir pembelian/pengiriman email. Proyek ini terpisah dari NEXORA KASIR UMKM STARTER.
 
-## Pengaturan Cloudflare
-
-Pertahankan konfigurasi yang sudah ada:
+## Resource yang dipakai
 - Worker: `nexora-service-kasir-hp`
-- KV binding variable: `LICENSES`
-- KV namespace: `NEXORA_SERVICE_LICENSES`
-- Worker secret: `ADMIN_API_SECRET`
+- KV binding: `LICENSES` (namespace yang sudah dipakai sistem lisensi)
+- Data pesanan memakai prefix KV `order:`; data lisensi tetap memakai prefix `license:`. Jangan menghapus namespace atau mengganti ID yang sudah terpasang.
 
-Tidak diperlukan private key atau secret tanda tangan lisensi. Jangan menambahkan secret `LICENSE_PRIVATE_KEY_PKCS8`.
+## URL
+- Form pelanggan: `/order`
+- Panel admin pesanan: `/admin/orders`
+- Panduan pelanggan: `/panduan`
+- Health check: `/health`
 
-## Deploy Worker
+## Cloudflare Variables dan Secrets
+Pertahankan secret yang sudah ada:
+- `ADMIN_API_SECRET` — rahasia admin yang sudah dipakai panel lisensi.
+- `GMAIL_SCRIPT_URL` — URL Google Apps Script Web App berakhiran /exec.
+- `GMAIL_WEBHOOK_SECRET` — rahasia webhook Gmail yang sama dengan Script Property `NEXORA_MAILER_SECRET`.
 
-Salin seluruh isi `cloudflare/worker.js` ke Cloudflare Worker `nexora-service-kasir-hp`, lalu klik Save and Deploy. Pastikan binding `LICENSES` dan secret `ADMIN_API_SECRET` tetap terpasang.
+Tambahkan/atur:
+- Variable `OWNER_EMAIL` = `ancreative.id@gmail.com` (alamat notifikasi admin yang sebelumnya dipakai).
+- Variable `SERVICE_APK_URL` = URL publik unduhan APK SERVICE release yang sudah diterbitkan.
+- Variable `SERVICE_GUIDE_URL` = `https://nexora-service-kasir-hp.ancreative-id.workers.dev/panduan`.
 
-Tes endpoint:
-- `GET /health`
-- Halaman Admin: `GET /admin/license-tool`
+Jangan masukkan secret ke source code, GitHub file, APK, atau chat. Jangan menghapus/mengganti GMAIL_SCRIPT_URL maupun GMAIL_WEBHOOK_SECRET dari Worker lama.
 
-## Terbitkan kode lisensi
+## Deploy
+Dari root repository:
+```bash
+npx wrangler deploy --config cloudflare/wrangler.toml
+```
+Pastikan Wrangler memakai akun Cloudflare yang benar dan API token memiliki izin deploy Worker.
 
-1. Buka `https://nexora-service-kasir-hp.ancreative-id.workers.dev/admin/license-tool`.
-2. Masukkan nilai secret `ADMIN_API_SECRET`.
-3. Masukkan ID/Nama Toko.
-4. Klik Buat Kode Otomatis. Format kode: `NEXO-SERVICE-XXXX-YYYY`.
-5. Klik Terbitkan Lisensi SERVICE.
-6. Simpan dan kirim kode yang ditampilkan kepada pelanggan. Server menyimpan hash kode, sehingga kode asli tidak dapat ditampilkan ulang.
+## Alur pembelian
+1. Pelanggan membuka `/order` dan mengisi data.
+2. Pesanan tersimpan di KV dengan status `pending_payment`.
+3. Admin menerima notifikasi email jika integrasi Gmail aktif.
+4. Admin membuka `/admin/orders`, memasukkan `ADMIN_API_SECRET`, dan memeriksa bukti pembayaran secara manual.
+5. Hanya setelah pembayaran benar-benar diterima, admin menekan verifikasi/penerbitan.
+6. Sistem menerbitkan kode lisensi SERVICE permanen untuk satu perangkat.
+7. Sistem mengirim email ke pelanggan berisi kode aktivasi, URL APK, dan panduan.
+8. Jika email gagal, panel menampilkan kode yang sama dan tombol kirim ulang. Pengiriman ulang tidak membuat lisensi baru.
 
-## Aktivasi pelanggan
+## Harga
+- Launching: Rp179.000.
+- Harga normal: Rp279.000.
+- Harga yang tampil pada form saat ini adalah harga launching.
 
-1. Pelanggan membuka APK dan memasukkan kode `NEXO-SERVICE-XXXX-YYYY`.
-2. APK mengirim kode dan ID perangkat ke `POST /v1/license/activate` melalui internet.
-3. Worker memvalidasi lisensi, mengikat kode pada satu perangkat, dan mengembalikan device token.
-4. APK menyimpan token terenkripsi menggunakan Android Keystore.
-5. Setelah aktivasi berhasil, fitur aplikasi berjalan offline; internet hanya dibutuhkan untuk proses aktivasi awal.
+## Penting sebelum penjualan dibuka
+- Isi `SERVICE_APK_URL` dengan URL unduhan APK yang benar-benar publik dan dapat diakses pelanggan. Jangan gunakan URL artifact Actions privat/yang memerlukan login.
+- Pastikan Google Apps Script Mailer sudah di-deploy sebagai Web App dan Script Property `NEXORA_MAILER_SECRET` masih cocok dengan `GMAIL_WEBHOOK_SECRET`.
+- Pastikan `OWNER_EMAIL` benar dan Gmail Mailer dapat mengirim.
+- Deploy Worker, lalu uji `/health`, `/order`, `/admin/orders`, notifikasi email admin, verifikasi pembayaran, dan email pelanggan.
+- Uji dengan order dan alamat email milik sendiri terlebih dahulu. Jangan menjual atau mengirim kode ke pelanggan sampai email APK/panduan benar-benar teruji.
 
-## Pindah perangkat
-
-Buka halaman Admin Lisensi, masukkan secret dan kode lisensi, lalu pilih Reset Ikatan Perangkat. Setelah berhasil, kode dapat diaktivasi kembali pada satu perangkat pengganti. Reset harus dilakukan admin sebelum pelanggan mengaktifkan perangkat baru.
-
-## Keamanan dan ketentuan
-
-- Lisensi permanen, sekali bayar, satu perangkat aktif.
-- Jangan menaruh `ADMIN_API_SECRET` di APK atau repository.
-- Kode lisensi asli hanya ditampilkan saat diterbitkan; simpan catatan penjualan dan kode pelanggan secara aman.
-- KV menyimpan hash kode, identitas perangkat, dan hash token aktivasi.
-- Sistem ini terpisah dari Worker dan database NEXORA KASIR UMKM STARTER.
+## Keamanan dan batasan
+- Jangan pernah menerbitkan lisensi sebelum pembayaran diverifikasi.
+- Lisensi permanen, sekali bayar, satu perangkat.
+- Aktivasi pertama membutuhkan internet; setelah aktif, aplikasi dapat digunakan offline.
+- Pesanan dan lisensi menggunakan prefix terpisah pada KV yang sama. Pertahankan namespace KV tersebut.
