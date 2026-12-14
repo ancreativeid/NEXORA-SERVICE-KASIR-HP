@@ -221,9 +221,16 @@ public class MainActivity extends Activity {
         setContentView(root);
     }
     private void drawerItem(LinearLayout panel,String label,String page){
-        TextView item=text("  "+label,14,DARK,true);item.setPadding(16,13,12,13);item.setBackground(shape(Color.WHITE,12,0));
+        TextView item=text("▸   "+label,14,DARK,true);
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setMinHeight((int)(50*getResources().getDisplayMetrics().density));
+        item.setPadding(16,12,12,12);
+        item.setBackground(shape(Color.WHITE,14,Color.rgb(190,211,246)));
+        item.setElevation(1.5f);
         item.setOnClickListener(v->{if(navigationDrawer!=null)navigationDrawer.dismiss();if("__LOGOUT__".equals(page)){new AlertDialog.Builder(this).setMessage("Keluar dari akun?").setNegativeButton("Batal",null).setPositiveButton("Keluar",(d,w)->showAuth(false)).show();}else open(page);});
-        panel.addView(item,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout.LayoutParams itemLp=new LinearLayout.LayoutParams(-1,-2);
+        itemLp.setMargins(2,4,2,5);
+        panel.addView(item,itemLp);
     }
     private void drawerHeading(LinearLayout panel,String label){
         TextView h=text(label,10,MUTED,true);h.setPadding(18,13,12,5);panel.addView(h);
