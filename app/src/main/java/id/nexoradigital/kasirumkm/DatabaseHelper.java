@@ -10,7 +10,7 @@ import java.util.List;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String DB_NAME = "kasir_umkm.db";
-    private static final int DB_VERSION = 8;
+    private static final int DB_VERSION = 9;
 
     public DatabaseHelper(Context context) { super(context, DB_NAME, null, DB_VERSION); }
 
@@ -29,6 +29,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT NOT NULL UNIQUE,display_name TEXT NOT NULL,password_hash TEXT NOT NULL,password_salt TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'cashier',active INTEGER NOT NULL DEFAULT 1,created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
         db.execSQL("ALTER TABLE transactions ADD COLUMN cashier_name TEXT NOT NULL DEFAULT ''");
         db.execSQL("CREATE TABLE service_orders (id INTEGER PRIMARY KEY AUTOINCREMENT,ticket_no TEXT NOT NULL UNIQUE,customer_name TEXT NOT NULL,phone TEXT NOT NULL,device_type TEXT NOT NULL,brand TEXT NOT NULL,model TEXT NOT NULL,imei TEXT DEFAULT '',complaint TEXT NOT NULL,diagnosis TEXT DEFAULT '',technician TEXT DEFAULT '',status TEXT NOT NULL DEFAULT 'DITERIMA',service_fee INTEGER NOT NULL DEFAULT 0,parts_cost INTEGER NOT NULL DEFAULT 0,total INTEGER NOT NULL DEFAULT 0,deposit INTEGER NOT NULL DEFAULT 0,paid INTEGER NOT NULL DEFAULT 0,warranty_days INTEGER NOT NULL DEFAULT 0,notes TEXT DEFAULT '',created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP,photo_uri TEXT DEFAULT '')");
+        db.execSQL("CREATE TABLE service_parts (id INTEGER PRIMARY KEY AUTOINCREMENT,service_order_id INTEGER NOT NULL,product_id INTEGER NOT NULL,product_name TEXT NOT NULL,qty INTEGER NOT NULL,unit_price INTEGER NOT NULL,cost_price INTEGER NOT NULL,created_by TEXT DEFAULT '',created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
@@ -60,6 +61,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
         if (oldVersion < 7) db.execSQL("CREATE TABLE service_orders (id INTEGER PRIMARY KEY AUTOINCREMENT,ticket_no TEXT NOT NULL UNIQUE,customer_name TEXT NOT NULL,phone TEXT NOT NULL,device_type TEXT NOT NULL,brand TEXT NOT NULL,model TEXT NOT NULL,imei TEXT DEFAULT '',complaint TEXT NOT NULL,diagnosis TEXT DEFAULT '',technician TEXT DEFAULT '',status TEXT NOT NULL DEFAULT 'DITERIMA',service_fee INTEGER NOT NULL DEFAULT 0,parts_cost INTEGER NOT NULL DEFAULT 0,total INTEGER NOT NULL DEFAULT 0,deposit INTEGER NOT NULL DEFAULT 0,paid INTEGER NOT NULL DEFAULT 0,warranty_days INTEGER NOT NULL DEFAULT 0,notes TEXT DEFAULT '',created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)");
         if (oldVersion < 8) db.execSQL("ALTER TABLE service_orders ADD COLUMN photo_uri TEXT DEFAULT ''");
+        if (oldVersion < 9) db.execSQL("CREATE TABLE service_parts (id INTEGER PRIMARY KEY AUTOINCREMENT,service_order_id INTEGER NOT NULL,product_id INTEGER NOT NULL,product_name TEXT NOT NULL,qty INTEGER NOT NULL,unit_price INTEGER NOT NULL,cost_price INTEGER NOT NULL,created_by TEXT DEFAULT '',created_at TEXT DEFAULT CURRENT_TIMESTAMP)");
     }
 
 
@@ -132,6 +134,40 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             db.setTransactionSuccessful();
             return updated;
         } finally { db.endTransaction(); }
+    }
+
+    public boolean consumeServicePart(long serviceOrderId,long productId,int qty,String createdBy){
+        if(qty<=0)return false;
+        SQLiteDatabase db=getWritableDatabase();db.beginTransaction();
+        try{
+            String name;long sell,cost;int stock;
+            try(Cursor p=db.rawQuery("SELECT name,sell_price,cost_price,stock FROM products WHERE id=?",new String[]{String.valueOf(productId)})){
+                if(!p.moveToFirst()||p.getInt(3)<qty)return false;
+                name=p.getString(0);sell=p.getLong(1);cost=p.getLong(2);stock=p.getInt(3);
+            }
+            try(Cursor order=db.rawQuery("SELECT id FROM service_orders WHERE id=?",new String[]{String.valueOf(serviceOrderId)})){if(!order.moveToFirst())return false;}
+            ContentValues used=new ContentValues();
+            used.put("service_order_id",serviceOrderId);used.put("product_id",productId);used.put("product_name",name);
+            used.put("qty",qty);used.put("unit_price",sell);used.put("cost_price",cost);used.put("created_by",createdBy==null?"":createdBy);
+            if(db.insert("service_parts",null,used)<0)return false;
+            db.execSQL("UPDATE products SET stock=stock-? WHERE id=? AND stock>=?",new Object[]{qty,productId,qty});
+            try(Cursor changed=db.rawQuery("SELECT changes()",null)){if(!changed.moveToFirst()||changed.getInt(0)!=1)return false;}
+            long amount=sell*qty;
+            db.execSQL("UPDATE service_orders SET parts_cost=parts_cost+?,total=total+?,updated_at=CURRENT_TIMESTAMP WHERE id=?",new Object[]{amount,amount,serviceOrderId});
+            ContentValues movement=new ContentValues();
+            movement.put("product_id",productId);movement.put("product_name",name);movement.put("kind","PEMAKAIAN_SERVIS");
+            movement.put("qty",qty);movement.put("note","Pemakaian untuk tiket servis ID "+serviceOrderId);
+            movement.put("unit","pcs");movement.put("before_stock",stock);movement.put("after_stock",stock-qty);
+            movement.put("movement_date",new java.text.SimpleDateFormat("yyyy-MM-dd",java.util.Locale.getDefault()).format(new java.util.Date()));
+            movement.put("created_by",createdBy==null?"":createdBy);db.insert("stock_movements",null,movement);
+            db.setTransactionSuccessful();return true;
+        }catch(Exception e){return false;}finally{db.endTransaction();}
+    }
+    public List<String[]> getServiceParts(long serviceOrderId){
+        List<String[]> rows=new ArrayList<>();
+        try(Cursor c=getReadableDatabase().rawQuery("SELECT product_name,qty,unit_price,cost_price,created_at FROM service_parts WHERE service_order_id=? ORDER BY id",new String[]{String.valueOf(serviceOrderId)})){
+            while(c.moveToNext())rows.add(new String[]{c.getString(0),c.getString(1),String.valueOf(c.getLong(2)*c.getLong(1)),c.getString(3),c.getString(4)});
+        }return rows;
     }
     public List<String[]> getProducts() {
         List<String[]> rows=new ArrayList<>();
