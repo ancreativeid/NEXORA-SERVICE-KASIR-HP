@@ -700,17 +700,27 @@ public class MainActivity extends Activity {
     private void addCart(String[] p){if(Integer.parseInt(p[6])<=0){msg("Stok kosong.");return;}for(String[] c:cart)if(c[0].equals(p[0])){if(Integer.parseInt(c[2])>=Integer.parseInt(p[6])){msg("Jumlah melebihi stok.");return;}c[2]=String.valueOf(Integer.parseInt(c[2])+1);render();return;}cart.add(new String[]{p[0],p[1],"1",p[5]});render();}
     private void payment(long total){
         if(total<=0){msg("Keranjang masih kosong.");return;}
-        EditText paid=field("Uang diterima (angka)");
-        new AlertDialog.Builder(this).setTitle("Pembayaran • "+money(total)).setView(paid).setNegativeButton("Batal",null).setPositiveButton("Simpan Transaksi",(d,w)->{
-            try{
-                long amount=val(paid);if(amount<total)throw new Exception("Uang diterima kurang dari total.");
-                String invoice="NX"+new SimpleDateFormat("yyyyMMddHHmmss",Locale.US).format(new Date());
-                ArrayList<String[]> items=new ArrayList<>();for(String[] item:cart)items.add(item.clone());
-                if(!database.checkout(cart,amount,invoice,currentUserName))throw new Exception("Stok tidak cukup atau transaksi gagal.");
-                long change=amount-total;cart.clear();showReceiptPreview("Struk "+invoice,invoice,items,total,amount,change,currentUserName);
-            }catch(Exception e){msg(e.getMessage());}
-        }).show();
+        LinearLayout panel=col();panel.setPadding(18,8,18,12);panel.setBackgroundColor(BG);
+        LinearLayout totalCard=col();totalCard.setPadding(18,16,18,16);totalCard.setBackground(shape(Color.WHITE,20,Color.rgb(190,211,246)));
+        totalCard.addView(text("TOTAL YANG HARUS DIBAYAR",11,MUTED,true));
+        TextView totalValue=text(money(total),25,GREEN,true);LinearLayout.LayoutParams tvp=new LinearLayout.LayoutParams(-1,-2);tvp.topMargin=5;totalCard.addView(totalValue,tvp);panel.addView(totalCard);
+        LinearLayout inputCard=col();inputCard.setPadding(16,12,16,14);inputCard.setBackground(shape(Color.WHITE,18,Color.rgb(210,222,244)));
+        LinearLayout.LayoutParams icp=new LinearLayout.LayoutParams(-1,-2);icp.topMargin=12;panel.addView(inputCard,icp);
+        inputCard.addView(text("UANG DITERIMA",11,DARK,true));
+        EditText paid=field("Masukkan nominal pembayaran");paid.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);paid.setTextSize(20);paid.setPadding(12,10,12,10);paid.setBackground(shape(BG,12,Color.rgb(190,211,246)));
+        LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=8;inputCard.addView(paid,ep);
+        LinearLayout quick=row();LinearLayout.LayoutParams qrp=new LinearLayout.LayoutParams(-1,-2);qrp.topMargin=12;inputCard.addView(text("NOMINAL CEPAT",10,MUTED,true));inputCard.addView(quick,qrp);
+        long[] presets={total,((total+9999)/10000)*10000,((total+49999)/50000)*50000,((total+99999)/100000)*100000};
+        for(int i=0;i<presets.length;i++){final long amount=presets[i];TextView chip=text(i==0?"UANG PAS":money(amount),10,GREEN,true);chip.setGravity(Gravity.CENTER);chip.setPadding(5,11,5,11);chip.setBackground(shape(BG,11,Color.rgb(190,211,246)));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.setMargins(3,0,3,0);quick.addView(chip,cp);chip.setOnClickListener(v->paid.setText(String.valueOf(amount)));}
+        LinearLayout changeCard=col();changeCard.setPadding(16,13,16,13);changeCard.setBackground(shape(Color.WHITE,18,Color.rgb(190,211,246)));LinearLayout.LayoutParams ccp=new LinearLayout.LayoutParams(-1,-2);ccp.topMargin=12;panel.addView(changeCard,ccp);
+        changeCard.addView(text("KEMBALIAN",11,MUTED,true));TextView changeValue=text(money(0),20,DARK,true);LinearLayout.LayoutParams cvp=new LinearLayout.LayoutParams(-1,-2);cvp.topMargin=4;changeCard.addView(changeValue,cvp);
+        paid.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int st,int before,int count){try{long received=s.length()==0?0:Long.parseLong(s.toString());changeValue.setText(received>=total?money(received-total):"Uang masih kurang "+money(total-received));changeValue.setTextColor(received>=total?GREEN:Color.rgb(190,55,55));}catch(Exception e){changeValue.setText(money(0));}}public void afterTextChanged(android.text.Editable e){}});
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(panel);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("PEMBAYARAN TRANSAKSI").setView(scroll).setNegativeButton("Batal",null).setPositiveButton("Simpan Transaksi",null).create();
+        dialog.setOnShowListener(x->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{try{long amount=val(paid);if(amount<total)throw new Exception("Uang diterima kurang dari total.");String invoice="NX"+new SimpleDateFormat("yyyyMMddHHmmss",Locale.US).format(new Date());ArrayList<String[]> items=new ArrayList<>();for(String[] item:cart)items.add(item.clone());if(!database.checkout(cart,amount,invoice,currentUserName))throw new Exception("Stok tidak cukup atau transaksi gagal.");long change=amount-total;cart.clear();dialog.dismiss();showReceiptPreview("Struk "+invoice,invoice,items,total,amount,change,currentUserName);}catch(Exception e){msg(e.getMessage());}}));
+        dialog.show();
     }
+
     private String receipt(String inv,List<String[]> items,long total,long paid,long change,String cashierName){
         String[] st=database.getStore();StringBuilder b=new StringBuilder();
         b.append(st[0]).append("\n").append(st[1]).append("\n").append(st[2]).append("\n");
