@@ -124,7 +124,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.topMargin=18;screen.addView(heading,hp);
         TextView intro=text("Masukkan kode lisensi NEXORA DIGITAL untuk mengaktifkan aplikasi pada perangkat ini.",13,MUTED,false);intro.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.topMargin=8;screen.addView(intro,ip);
-        LinearLayout panel=col();panel.setPadding(18,18,18,18);panel.setBackground(shape(Color.WHITE,22,Color.rgb(215,229,218)));
+        LinearLayout panel=col();panel.setPadding(18,18,18,18);panel.setBackground(shape(Color.WHITE,22,Color.rgb(211,222,244)));
         LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=22;screen.addView(panel,pp);
         EditText code=field("Contoh: NEXO-SERVICE-AB12-CD34");code.setSingleLine(true);code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);panel.addView(code);
         TextView info=text("Aktivasi membutuhkan koneksi internet untuk memverifikasi lisensi. Setelah berhasil, aplikasi dapat digunakan secara offline pada perangkat ini.",11,MUTED,false);
@@ -142,7 +142,7 @@ public class MainActivity extends Activity {
         LinearLayout screen=col();screen.setGravity(Gravity.CENTER);screen.setPadding(26,24,26,24);screen.setBackgroundColor(BG);
         screen.addView(brandLogo(250,168),new LinearLayout.LayoutParams(-1,168));
         TextView sub=text("SERVICE & KASIR HP",15,DARK,true);sub.setGravity(Gravity.CENTER);LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);subp.topMargin=8;screen.addView(sub,subp);
-        LinearLayout panel=col();panel.setPadding(18,20,18,20);panel.setBackground(shape(Color.WHITE,22,Color.rgb(215,229,218)));
+        LinearLayout panel=col();panel.setPadding(18,20,18,20);panel.setBackground(shape(Color.WHITE,22,Color.rgb(211,222,244)));
         LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(-1,-2);pp.topMargin=24;screen.addView(panel,pp);
         panel.addView(text(setup?"BUAT AKUN ADMIN":"SELAMAT DATANG KEMBALI",18,DARK,true));
         panel.addView(text(setup?"Buat akun pertama untuk mengelola aplikasi.":"Masuk menggunakan akun kasir Anda.",12,MUTED,false));
@@ -150,7 +150,7 @@ public class MainActivity extends Activity {
         password.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         EditText confirm=field("Ulangi password");confirm.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         panel.addView(username);if(setup)panel.addView(display);panel.addView(password);if(setup)panel.addView(confirm);
-        Button action=new Button(this);action.setTypeface(poppins==null?Typeface.DEFAULT:poppins,Typeface.BOLD);action.setText(setup?"BUAT AKUN & MULAI":"MASUK");action.setAllCaps(false);action.setTextColor(Color.WHITE);action.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(43,111,104)));
+        Button action=new Button(this);action.setTypeface(poppins==null?Typeface.DEFAULT:poppins,Typeface.BOLD);action.setText(setup?"BUAT AKUN & MULAI":"MASUK");action.setAllCaps(false);action.setTextColor(Color.WHITE);action.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(0,84,190)));
         LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(-1,-2);ap.topMargin=14;panel.addView(action,ap);
         action.setOnClickListener(v->{
             String u=username.getText().toString().trim(),pw=password.getText().toString();
@@ -222,7 +222,7 @@ public class MainActivity extends Activity {
     }
     private void drawerItem(LinearLayout panel,String label,String page){
         TextView item=text("  "+label,14,DARK,true);item.setPadding(16,13,12,13);item.setBackground(shape(Color.WHITE,12,0));
-        item.setOnClickListener(v->{if(navigationDrawer!=null)navigationDrawer.dismiss();open(page);});
+        item.setOnClickListener(v->{if(navigationDrawer!=null)navigationDrawer.dismiss();if("__LOGOUT__".equals(page)){new AlertDialog.Builder(this).setMessage("Keluar dari akun?").setNegativeButton("Batal",null).setPositiveButton("Keluar",(d,w)->showAuth(false)).show();}else open(page);});
         panel.addView(item,new LinearLayout.LayoutParams(-1,-2));
     }
     private void drawerHeading(LinearLayout panel,String label){
@@ -230,12 +230,12 @@ public class MainActivity extends Activity {
     }
     private void showNavigationDrawer(){
         if(navigationDrawer!=null&&navigationDrawer.isShowing()){navigationDrawer.dismiss();return;}
-        LinearLayout panel=col();panel.setBackground(shape(Color.WHITE,0,Color.rgb(220,230,222)));
+        LinearLayout panel=col();panel.setBackground(shape(Color.WHITE,0,Color.rgb(232,240,252)));
         LinearLayout brand=col();brand.setPadding(18,24,18,18);
-        GradientDrawable head=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(70,139,130),Color.rgb(28,81,77)});brand.setBackground(head);
+        GradientDrawable head=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(0,104,220),Color.rgb(5,54,139)});brand.setBackground(head);
         brand.addView(brandLogo(154,94),new LinearLayout.LayoutParams(-1,94));
         brand.addView(text("NEXORA DIGITAL",17,Color.WHITE,true));
-        brand.addView(text("SERVICE & KASIR HP • SERVICE",10,Color.rgb(224,240,232),true));
+        brand.addView(text("SERVICE & KASIR HP • SERVICE",10,Color.rgb(225,239,255),true));
         brand.addView(text(currentUserName+" • "+(isAdmin()?"ADMIN":"KASIR"),10,Color.WHITE,false));
         panel.addView(brand);
         ScrollView menuScroll=new ScrollView(this);LinearLayout items=col();items.setPadding(10,8,10,18);menuScroll.addView(items);
@@ -245,8 +245,11 @@ public class MainActivity extends Activity {
         drawerItem(items,"Pemeriksaan Barang","Pemeriksaan Barang");
         drawerHeading(items,"KEUANGAN");if(isAdmin()){drawerItem(items,"Catatan Saldo Laci","Saldo Laci");drawerItem(items,"Pengeluaran","Pengeluaran");}
         drawerItem(items,"Riwayat Transaksi","Riwayat");
-        if(isAdmin()){drawerHeading(items,"LAPORAN");drawerItem(items,"Laporan & Ekspor","Laporan");drawerHeading(items,"PENGELOLAAN");drawerItem(items,"Pengguna & Hak Akses","Akun Kasir");drawerItem(items,"Pengaturan Toko, Printer, Backup","Pengaturan");}
-        drawerHeading(items,"AKUN");drawerItem(items,"Profil & Lisensi","Profil");
+        if(isAdmin()){drawerHeading(items,"LAPORAN");drawerItem(items,"Laporan & Ekspor","Laporan");}
+        drawerHeading(items,"PENGELOLAAN");if(isAdmin())drawerItem(items,"User & Hak Akses","Akun Kasir");
+        drawerItem(items,"Pengaturan Toko, Printer, Backup","Pengaturan");
+        drawerHeading(items,"INFORMASI");drawerItem(items,"Tentang NEXORA","Tentang Aplikasi");
+        drawerHeading(items,"AKUN");drawerItem(items,"Profil & Lisensi","Profil");drawerItem(items,"Keluar","__LOGOUT__");
         panel.addView(menuScroll,new LinearLayout.LayoutParams(-1,0,1));
         float density=getResources().getDisplayMetrics().density;
         navigationDrawer=new PopupWindow(panel,(int)(Math.min(320,getResources().getDisplayMetrics().widthPixels/density-42)*density),-1,true);
@@ -255,13 +258,13 @@ public class MainActivity extends Activity {
     }
     private void title(String a,String b){content.addView(text(a,22,DARK,true));if(b!=null)content.addView(text(b,13,MUTED,false));}
     private void gap(){View v=new View(this);content.addView(v,new LinearLayout.LayoutParams(1,10));}
-    private void button(String label,Runnable action){Button b=new Button(this);b.setTypeface(poppins==null?Typeface.DEFAULT:poppins,Typeface.BOLD);b.setText(label);b.setAllCaps(false);b.setTextColor(Color.WHITE);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(43,111,104)));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=8;content.addView(b,p);b.setOnClickListener(v->action.run());}
-    private void card(String label,String detail,Runnable action){LinearLayout c=col();c.setPadding(14,13,14,13);c.setBackground(shape(Color.WHITE,18,Color.rgb(215,229,218)));c.addView(text(label,15,DARK,true));if(detail!=null)c.addView(text(detail,12,MUTED,false));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=8;content.addView(c,p);if(action!=null)c.setOnClickListener(v->action.run());}
+    private void button(String label,Runnable action){Button b=new Button(this);b.setTypeface(poppins==null?Typeface.DEFAULT:poppins,Typeface.BOLD);b.setText(label);b.setAllCaps(false);b.setTextColor(Color.WHITE);b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(0,84,190)));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=8;content.addView(b,p);b.setOnClickListener(v->action.run());}
+    private void card(String label,String detail,Runnable action){LinearLayout c=col();c.setPadding(14,13,14,13);c.setBackground(shape(Color.WHITE,18,Color.rgb(211,222,244)));c.addView(text(label,15,DARK,true));if(detail!=null)c.addView(text(detail,12,MUTED,false));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=8;content.addView(c,p);if(action!=null)c.setOnClickListener(v->action.run());}
     private EditText field(String hint){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(hint);e.setTypeface(poppins==null?Typeface.DEFAULT:poppins);e.setTextColor(DARK);e.setHintTextColor(MUTED);return e;}
     private long val(EditText e){String s=e.getText().toString().replace(".","").replace(",","").trim();return s.isEmpty()?0:Long.parseLong(s);}
     private void msg(String s){new AlertDialog.Builder(this).setMessage(s).setPositiveButton("OK",null).show();}
     private void dashboard(){
-        final int BLUE=Color.rgb(0,84,190), NAVY=Color.rgb(5,54,139), PALE=Color.rgb(239,245,255), GREEN_OK=Color.rgb(25,178,48);
+        final int BLUE=Color.rgb(0,84,190), NAVY=Color.rgb(5,54,139), PALE=Color.rgb(239,245,255), GREEN_OK=Color.rgb(0,84,190);
         String[] store=database.getStore();
         LinearLayout header=row();header.setPadding(14,15,14,15);GradientDrawable headBg=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{BLUE,NAVY});headBg.setCornerRadius(24);header.setBackground(headBg);
         LinearLayout identity=col();identity.setGravity(Gravity.CENTER_VERTICAL);
@@ -279,33 +282,33 @@ public class MainActivity extends Activity {
             prev.setOnClickListener(v->{current[0]=(current[0]-1+ready.size())%ready.size();show.run();});next.setOnClickListener(v->{current[0]=(current[0]+1)%ready.size();show.run();});show.run();
             if(ready.size()>1){final Handler h=new Handler(Looper.getMainLooper());final Runnable[] auto={null};auto[0]=()->{if(isFinishing()||isDestroyed())return;current[0]=(current[0]+1)%ready.size();show.run();h.postDelayed(auto[0],5000);};h.postDelayed(auto[0],5000);}
         }
-        gap();String[][] menus={{"⌂","Dashboard","Beranda"},{"▣","Data Servis","Servis"},{"♙","Pelanggan","Servis"},{"▥","Laporan","Laporan"},{"⚙","Pengaturan","Pengaturan"},{"♟","User Admin","Akun Kasir"},{"ⓘ","Tentang","Tentang Aplikasi"},{"⏻","Keluar","__EXIT__"}};
-        LinearLayout grid=row();grid.setGravity(Gravity.TOP);for(int i=0;i<menus.length;i++){if(i==4){content.addView(grid);grid=row();grid.setGravity(Gravity.TOP);}final String target=menus[i][2];LinearLayout tile=col();tile.setGravity(Gravity.CENTER);tile.setPadding(5,9,5,9);tile.setBackground(shape(Color.WHITE,17,Color.rgb(211,222,244)));int[] colors={BLUE,Color.rgb(123,43,220),Color.rgb(30,170,63),Color.rgb(255,132,18),Color.rgb(0,164,185),Color.rgb(242,48,91),Color.rgb(113,55,230),Color.rgb(231,43,43)};TextView icon=text(menus[i][0],27,colors[i],true);icon.setGravity(Gravity.CENTER);tile.addView(icon);TextView label=text(menus[i][1],12,Color.rgb(10,24,75),true);label.setGravity(Gravity.CENTER);tile.addView(label);LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(0,92,1);mp.setMargins(3,4,3,4);grid.addView(tile,mp);tile.setOnClickListener(v->{if("__EXIT__".equals(target)){new AlertDialog.Builder(this).setMessage("Keluar dari akun?").setNegativeButton("Batal",null).setPositiveButton("Keluar",(d,w)->showAuth(false)).show();}else open(target);});}content.addView(grid);
-        int completedToday=database.getTodayCompletedServiceCount();LinearLayout summary=row();summary.setPadding(12,14,12,14);summary.setBackground(shape(Color.rgb(229,238,255),18,Color.rgb(208,222,251)));summary.addView(text("✓ Servis Selesai Hari Ini: "+completedToday+" Unit",11,BLUE,true),new LinearLayout.LayoutParams(0,-2,1));summary.addView(text("✓ Siap Diambil: "+ready.size()+" Unit",11,Color.rgb(24,147,45),true),new LinearLayout.LayoutParams(0,-2,1));content.addView(summary);
+        gap();String[][] menus={{"⌂","Dashboard","Beranda"},{"▣","Data Servis","Servis"},{"♙","Pelanggan","Servis"},{"▥","Laporan","Laporan"}};
+        LinearLayout grid=row();grid.setGravity(Gravity.TOP);for(int i=0;i<menus.length;i++){final String target=menus[i][2];LinearLayout tile=col();tile.setGravity(Gravity.CENTER);tile.setPadding(5,9,5,9);tile.setBackground(shape(Color.WHITE,17,Color.rgb(211,222,244)));TextView icon=text(menus[i][0],27,BLUE,true);icon.setGravity(Gravity.CENTER);tile.addView(icon);TextView label=text(menus[i][1],12,Color.rgb(10,24,75),true);label.setGravity(Gravity.CENTER);tile.addView(label);LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(0,92,1);mp.setMargins(3,4,3,4);grid.addView(tile,mp);tile.setOnClickListener(v->open(target));}content.addView(grid);
+        int completedToday=database.getTodayCompletedServiceCount();LinearLayout summary=row();summary.setPadding(12,14,12,14);summary.setBackground(shape(Color.rgb(229,238,255),18,Color.rgb(208,222,251)));summary.addView(text("✓ Servis Selesai Hari Ini: "+completedToday+" Unit",11,BLUE,true),new LinearLayout.LayoutParams(0,-2,1));summary.addView(text("✓ Siap Diambil: "+ready.size()+" Unit",11,Color.rgb(0,84,190),true),new LinearLayout.LayoutParams(0,-2,1));content.addView(summary);
     }
     private View dashboardProduct(String[] p){
-        LinearLayout c=col();c.setPadding(8,8,8,10);c.setBackground(shape(Color.WHITE,18,Color.rgb(215,229,218)));
-        ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);photo.setBackground(shape(Color.rgb(235,241,229),14,0));
+        LinearLayout c=col();c.setPadding(8,8,8,10);c.setBackground(shape(Color.WHITE,18,Color.rgb(211,222,244)));
+        ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);photo.setBackground(shape(Color.rgb(239,245,255),14,0));
         LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,112);c.addView(photo,ip);
         if(p.length>7&&p[7]!=null&&!p[7].isEmpty()){try{photo.setImageURI(Uri.parse(p[7]));}catch(Exception ignored){}}
         else{photo.setImageResource(android.R.drawable.ic_menu_gallery);photo.setScaleType(ImageView.ScaleType.CENTER);}
         TextView name=text(p[1],13,DARK,true);name.setMaxLines(1);name.setEllipsize(android.text.TextUtils.TruncateAt.END);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=7;c.addView(name,np);
-        c.addView(text(money(Long.parseLong(p[5])),13,Color.rgb(43,111,104),true));c.setOnClickListener(v->open("admin".equals(currentUserRole)?"Produk":"Kasir"));return c;
+        c.addView(text(money(Long.parseLong(p[5])),13,Color.rgb(0,84,190),true));c.setOnClickListener(v->open("admin".equals(currentUserRole)?"Produk":"Kasir"));return c;
     }
-    private View quickAction(String icon,String label,Runnable run){LinearLayout c=col();c.setGravity(Gravity.CENTER);c.setPadding(5,11,5,11);c.setBackground(shape(Color.WHITE,16,Color.rgb(215,229,218)));c.addView(text(icon,27,Color.rgb(51,121,113),true));c.addView(text(label,12,DARK,true));c.setOnClickListener(v->run.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(3,0,3,0);c.setLayoutParams(p);return c;}
+    private View quickAction(String icon,String label,Runnable run){LinearLayout c=col();c.setGravity(Gravity.CENTER);c.setPadding(5,11,5,11);c.setBackground(shape(Color.WHITE,16,Color.rgb(211,222,244)));c.addView(text(icon,27,Color.rgb(0,84,190),true));c.addView(text(label,12,DARK,true));c.setOnClickListener(v->run.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(3,0,3,0);c.setLayoutParams(p);return c;}
     private View statCard(String label,String value,String symbol){
-        LinearLayout c=col();c.setPadding(13,13,13,13);c.setBackground(shape(Color.WHITE,19,Color.rgb(215,229,218)));
-        c.addView(text(symbol,25,Color.rgb(43,111,104),true));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=6;c.addView(text(label,10,MUTED,true),lp);TextView amount=text(value,15,DARK,true);amount.setMaxLines(1);amount.setEllipsize(android.text.TextUtils.TruncateAt.END);c.addView(amount);return c;
+        LinearLayout c=col();c.setPadding(13,13,13,13);c.setBackground(shape(Color.WHITE,19,Color.rgb(211,222,244)));
+        c.addView(text(symbol,25,Color.rgb(0,84,190),true));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=6;c.addView(text(label,10,MUTED,true),lp);TextView amount=text(value,15,DARK,true);amount.setMaxLines(1);amount.setEllipsize(android.text.TextUtils.TruncateAt.END);c.addView(amount);return c;
     }
     private void productTile(LinearLayout parent,String[] p,boolean editable){
-        LinearLayout c=row();c.setPadding(10,10,10,10);c.setBackground(shape(Color.WHITE,17,Color.rgb(218,232,220)));
-        ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);photo.setBackground(shape(Color.rgb(235,241,229),14,0));
+        LinearLayout c=row();c.setPadding(10,10,10,10);c.setBackground(shape(Color.WHITE,17,Color.rgb(211,222,244)));
+        ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);photo.setBackground(shape(Color.rgb(239,245,255),14,0));
         LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(104,104);ip.rightMargin=12;
         if(p.length>7&&p[7]!=null&&!p[7].isEmpty()){try{photo.setImageURI(Uri.parse(p[7]));}catch(Exception ignored){}}
         c.addView(photo,ip);
-        LinearLayout details=col();details.addView(text(p[1],15,DARK,true));details.addView(text(p[2],11,MUTED,false));details.addView(text(money(Long.parseLong(p[5])),15,Color.rgb(43,111,104),true));details.addView(text("Stok: "+p[6],11,MUTED,false));
+        LinearLayout details=col();details.addView(text(p[1],15,DARK,true));details.addView(text(p[2],11,MUTED,false));details.addView(text(money(Long.parseLong(p[5])),15,Color.rgb(0,84,190),true));details.addView(text("Stok: "+p[6],11,MUTED,false));
         c.addView(details,new LinearLayout.LayoutParams(0,-2,1));
-        if(editable){TextView edit=text("⋮",25,Color.rgb(43,111,104),true);c.addView(edit);c.setOnClickListener(v->productForm(p));}
+        if(editable){TextView edit=text("⋮",25,Color.rgb(0,84,190),true);c.addView(edit);c.setOnClickListener(v->productForm(p));}
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=8;parent.addView(c,cp);
     }
     private void products(){
@@ -325,7 +328,7 @@ public class MainActivity extends Activity {
     private void productForm(String[] p){
         if(!requireAdmin("Tambah dan edit produk"))return;
         selectedProductImage=(p!=null&&p.length>7&&p[7]!=null)?p[7]:"";
-        LinearLayout f=col();EditText n=field("Nama produk wajib");AutoCompleteTextView cat=new AutoCompleteTextView(this);cat.setHint("Kategori (ketik untuk saran)");cat.setTextSize(14);cat.setSingleLine(true);cat.setPadding(14,13,14,13);cat.setBackground(shape(Color.WHITE,14,Color.rgb(215,229,218)));ArrayList<String> categoryNames=new ArrayList<>();for(String[] category:database.getCategories())categoryNames.add(category[1]);cat.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,categoryNames));cat.setThreshold(1);EditText bar=field("Barcode (opsional)"),cost=field("Harga modal"),sell=field("Harga jual"),stock=field("Jumlah stok");
+        LinearLayout f=col();EditText n=field("Nama produk wajib");AutoCompleteTextView cat=new AutoCompleteTextView(this);cat.setHint("Kategori (ketik untuk saran)");cat.setTextSize(14);cat.setSingleLine(true);cat.setPadding(14,13,14,13);cat.setBackground(shape(Color.WHITE,14,Color.rgb(211,222,244)));ArrayList<String> categoryNames=new ArrayList<>();for(String[] category:database.getCategories())categoryNames.add(category[1]);cat.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,categoryNames));cat.setThreshold(1);EditText bar=field("Barcode (opsional)"),cost=field("Harga modal"),sell=field("Harga jual"),stock=field("Jumlah stok");
         EditText[] es={n,cat,bar,cost,sell,stock};for(EditText e:es)f.addView(e);
         if(p==null&&!pendingBarcodeToRegister.isEmpty()){bar.setText(pendingBarcodeToRegister);pendingBarcodeToRegister="";}
         Button scanProductCode=new Button(this);scanProductCode.setText("📷 Scan Barcode Produk");scanProductCode.setAllCaps(false);scanProductCode.setOnClickListener(v->{activeBarcodeField=bar;scanBarcode();});f.addView(scanProductCode);
@@ -386,7 +389,7 @@ public class MainActivity extends Activity {
         List<String[]> ps=database.getProducts();if(ps.isEmpty()){msg("Tambahkan produk terlebih dahulu.");return;}
         String[] names=new String[ps.size()];for(int i=0;i<ps.size();i++)names[i]=ps.get(i)[1]+" (stok "+ps.get(i)[6]+")";
         new AlertDialog.Builder(this).setTitle("Pilih barang").setItems(names,(d,w)->{
-            EditText qty=field("Jumlah");AutoCompleteTextView reason=new AutoCompleteTextView(this);reason.setHint("Pilih jenis barang");reason.setTextSize(14);reason.setPadding(14,13,14,13);reason.setBackground(shape(Color.WHITE,14,Color.rgb(215,229,218)));reason.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,new String[]{"Retur","Rusak","Pemakaian sendiri"}));reason.setThreshold(1);EditText notes=field("Keterangan pemeriksaan"),invoice=field("Kode invoice (jika ada)"),examiner=field("Nama pemeriksa");
+            EditText qty=field("Jumlah");AutoCompleteTextView reason=new AutoCompleteTextView(this);reason.setHint("Pilih jenis barang");reason.setTextSize(14);reason.setPadding(14,13,14,13);reason.setBackground(shape(Color.WHITE,14,Color.rgb(211,222,244)));reason.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_dropdown_item_1line,new String[]{"Retur","Rusak","Pemakaian sendiri"}));reason.setThreshold(1);EditText notes=field("Keterangan pemeriksaan"),invoice=field("Kode invoice (jika ada)"),examiner=field("Nama pemeriksa");
             LinearLayout f=col();f.addView(qty);f.addView(reason);f.addView(notes);f.addView(invoice);f.addView(examiner);
             new AlertDialog.Builder(this).setTitle(names[w]).setView(f).setNegativeButton("Batal",null).setPositiveButton("Kirim untuk Persetujuan",(x,y)->{try{int count=(int)val(qty);String why=reason.getText().toString().trim();if(count<=0||why.isEmpty()||examiner.getText().toString().trim().isEmpty())throw new Exception("Jumlah, jenis, dan nama pemeriksa wajib diisi.");long id=database.submitUnfitGoods(Long.parseLong(ps.get(w)[0]),ps.get(w)[1],count,why,notes.getText().toString(),invoice.getText().toString(),currentUserName,examiner.getText().toString());if(id<0)throw new Exception("Data gagal disimpan.");msg("Data tersimpan dengan status MENUNGGU. Stok belum berubah sampai disetujui Admin.");render();}catch(Exception e){msg(e.getMessage());}}).show();
         }).show();
@@ -409,7 +412,7 @@ public class MainActivity extends Activity {
         refresh.run();search.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){refresh.run();}public void afterTextChanged(android.text.Editable e){}});
     }
     private void cardInto(LinearLayout parent,String heading,String detail,Runnable action){
-        LinearLayout c=col();c.setPadding(14,13,14,13);c.setBackground(shape(Color.WHITE,18,Color.rgb(215,229,218)));c.addView(text(heading,15,DARK,true));c.addView(text(detail,12,MUTED,false));c.setOnClickListener(v->action.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=8;parent.addView(c,p);
+        LinearLayout c=col();c.setPadding(14,13,14,13);c.setBackground(shape(Color.WHITE,18,Color.rgb(211,222,244)));c.addView(text(heading,15,DARK,true));c.addView(text(detail,12,MUTED,false));c.setOnClickListener(v->action.run());LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.topMargin=8;parent.addView(c,p);
     }
     private void serviceOrderForm(){
         LinearLayout f=col();
@@ -452,7 +455,7 @@ public class MainActivity extends Activity {
         button("📷 Scan Barcode dengan Kamera",()->scanBarcode());
         button("Catat Barang Tidak Layak Jual",()->open("Pemeriksaan Barang"));
         button("Masukkan Barcode Manual",()->{EditText e=field("Masukkan kode barcode");new AlertDialog.Builder(this).setTitle("Cari Barcode").setView(e).setNegativeButton("Batal",null).setPositiveButton("Cari",(d,w)->addByBarcode(e.getText().toString())).show();});
-        LinearLayout categoryRow=row();TextView allChip=text("Semua",11,Color.WHITE,true);allChip.setPadding(12,8,12,8);allChip.setBackground(shape(Color.rgb(43,111,104),18,0));allChip.setOnClickListener(v->{selectedCategory="Semua";render();});categoryRow.addView(allChip);for(String[] category:database.getCategories()){TextView chip=text(category[1],11,DARK,true);chip.setPadding(12,8,12,8);chip.setBackground(shape(Color.WHITE,18,Color.rgb(215,229,218)));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,-2);cp.leftMargin=6;categoryRow.addView(chip,cp);chip.setOnClickListener(v->{selectedCategory=category[1];render();});}content.addView(categoryRow);
+        LinearLayout categoryRow=row();TextView allChip=text("Semua",11,Color.WHITE,true);allChip.setPadding(12,8,12,8);allChip.setBackground(shape(Color.rgb(0,84,190),18,0));allChip.setOnClickListener(v->{selectedCategory="Semua";render();});categoryRow.addView(allChip);for(String[] category:database.getCategories()){TextView chip=text(category[1],11,DARK,true);chip.setPadding(12,8,12,8);chip.setBackground(shape(Color.WHITE,18,Color.rgb(211,222,244)));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,-2);cp.leftMargin=6;categoryRow.addView(chip,cp);chip.setOnClickListener(v->{selectedCategory=category[1];render();});}content.addView(categoryRow);
         List<String[]> products=database.getProducts();if(products.isEmpty()){card("Belum ada produk","Tambahkan produk dan foto terlebih dahulu.",()->open("Produk"));}
         else{
             LinearLayout grid=row();grid.setGravity(Gravity.TOP);
@@ -465,10 +468,10 @@ public class MainActivity extends Activity {
         button("Bayar / Selesaikan Transaksi",()->payment(payableTotal));button("Kosongkan Keranjang",()->{cart.clear();render();});
     }
     private View cashierProduct(String[] p){
-        LinearLayout c=col();c.setPadding(8,8,8,10);c.setBackground(shape(Color.WHITE,17,Color.rgb(218,232,220)));
-        ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);photo.setBackground(shape(Color.rgb(235,241,229),13,0));c.addView(photo,new LinearLayout.LayoutParams(-1,118));
+        LinearLayout c=col();c.setPadding(8,8,8,10);c.setBackground(shape(Color.WHITE,17,Color.rgb(211,222,244)));
+        ImageView photo=new ImageView(this);photo.setScaleType(ImageView.ScaleType.CENTER_CROP);photo.setBackground(shape(Color.rgb(239,245,255),13,0));c.addView(photo,new LinearLayout.LayoutParams(-1,118));
         if(p.length>7&&p[7]!=null&&!p[7].isEmpty()){try{photo.setImageURI(Uri.parse(p[7]));}catch(Exception ignored){}}else{photo.setImageResource(android.R.drawable.ic_menu_gallery);photo.setScaleType(ImageView.ScaleType.CENTER);}
-        TextView name=text(p[1],13,DARK,true);name.setMaxLines(2);c.addView(name);c.addView(text(money(Long.parseLong(p[5])),13,Color.rgb(43,111,104),true));c.addView(text("Stok: "+p[6],10,MUTED,false));c.setOnClickListener(v->addCart(p));return c;
+        TextView name=text(p[1],13,DARK,true);name.setMaxLines(2);c.addView(name);c.addView(text(money(Long.parseLong(p[5])),13,Color.rgb(0,84,190),true));c.addView(text("Stok: "+p[6],10,MUTED,false));c.setOnClickListener(v->addCart(p));return c;
     }
     private void scanBarcode(){
         if(android.os.Build.VERSION.SDK_INT>=23&&checkSelfPermission(Manifest.permission.CAMERA)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.CAMERA},501);return;}
@@ -675,9 +678,9 @@ public class MainActivity extends Activity {
         Runnable refresh=()->{
             list.removeAllViews();String q=search.getText().toString().toLowerCase(Locale.ROOT);List<String[]> rows="admin".equals(currentUserRole)?database.getTransactions():database.getTransactionsForCashier(currentUserName);
             for(String[] t:rows){String invoice=t[1]==null?"":t[1],cashier=t.length>6?t[6]:"";if(!invoice.toLowerCase(Locale.ROOT).contains(q)&&!cashier.toLowerCase(Locale.ROOT).contains(q))continue;
-                LinearLayout item=col();item.setPadding(14,13,14,13);item.setBackground(shape(Color.WHITE,18,Color.rgb(218,232,220)));
+                LinearLayout item=col();item.setPadding(14,13,14,13);item.setBackground(shape(Color.WHITE,18,Color.rgb(211,222,244)));
                 LinearLayout top=row();top.addView(text(invoice,14,DARK,true),new LinearLayout.LayoutParams(0,-2,1));TextView badge=text("SELESAI",9,Color.rgb(41,150,94),true);badge.setPadding(9,5,9,5);badge.setBackground(shape(Color.rgb(226,248,237),14,0));top.addView(badge);item.addView(top);
-                item.addView(text(t[2],11,MUTED,false));LinearLayout bottom=row();bottom.addView(text("Kasir: "+(cashier.isEmpty()?"-":cashier),11,MUTED,false),new LinearLayout.LayoutParams(0,-2,1));bottom.addView(text(money(Long.parseLong(t[3])),16,Color.rgb(43,111,104),true));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=8;item.addView(bottom,bp);
+                item.addView(text(t[2],11,MUTED,false));LinearLayout bottom=row();bottom.addView(text("Kasir: "+(cashier.isEmpty()?"-":cashier),11,MUTED,false),new LinearLayout.LayoutParams(0,-2,1));bottom.addView(text(money(Long.parseLong(t[3])),16,Color.rgb(0,84,190),true));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=8;item.addView(bottom,bp);
                 LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.topMargin=8;list.addView(item,ip);item.setOnClickListener(v->transactionDetail(t));
             }
             if(list.getChildCount()==0)card("Tidak ada transaksi","Transaksi yang sesuai pencarian akan tampil di sini.",null);
@@ -757,7 +760,7 @@ public class MainActivity extends Activity {
         if(currentPage.equals("Identitas Toko")){
             title("Identitas Toko","Logo dan informasi ini akan tampil pada struk pelanggan.");
             String[] st=database.getStore();selectedStoreLogo=st[3]==null?"":st[3];
-            LinearLayout logoBox=col();logoBox.setGravity(Gravity.CENTER);logoBox.setPadding(14,14,14,14);logoBox.setBackground(shape(Color.WHITE,20,Color.rgb(215,229,218)));
+            LinearLayout logoBox=col();logoBox.setGravity(Gravity.CENTER);logoBox.setPadding(14,14,14,14);logoBox.setBackground(shape(Color.WHITE,20,Color.rgb(211,222,244)));
             storeLogoPreview=new ImageView(this);storeLogoPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);storeLogoPreview.setBackground(shape(Color.rgb(247,246,237),14,0));
             logoBox.addView(storeLogoPreview,new LinearLayout.LayoutParams(116,116));
             if(!selectedStoreLogo.isEmpty())try{storeLogoPreview.setImageURI(Uri.parse(selectedStoreLogo));}catch(Exception ignored){}else storeLogoPreview.setImageResource(android.R.drawable.ic_menu_gallery);
