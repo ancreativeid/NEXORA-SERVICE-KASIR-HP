@@ -46,6 +46,11 @@ jobs:
         run: |
           set -euo pipefail
           TAG="v1.0.${BUILD_RUN_NUMBER}"
+          LATEST_TAG="$(gh release view --json tagName --jq .tagName 2>/dev/null || true)"
+          if [ -n "$LATEST_TAG" ] && [ "$(printf "%s\\n%s\\n" "${LATEST_TAG#v}" "${TAG#v}" | sort -V | tail -n 1)" = "${LATEST_TAG#v}" ]; then
+            echo "Release $LATEST_TAG sudah sama atau lebih baru; lewati publikasi $TAG."
+            exit 0
+          fi
           gh release create "$TAG" "$APK_FILE" \
             --target "$SOURCE_SHA" \
             --title "NEXORA SERVICE & KASIR HP $TAG" \
