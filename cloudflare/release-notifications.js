@@ -109,3 +109,29 @@ export async function notifyLatestRelease(env) {
   } while (cursor);
   return { ok: true, version, sent, failed, skipped, processed };
 }
+
+export async function sendUpdateToOrder(env, order, orderKey) {
+  if (!env.LICENSES) throw Error("KV binding LICENSES tidak tersedia.");
+  if (!order || order.status !== "issued" || !order.email || !order.license_code_hash)
+    throw Error("Pesanan belum memiliki lisensi aktif yang terbit.");
+  const license = await env.LICENSES.get("license:" + order.license_code_hash, "json");
+  if (!license || license.status !== "active")
+    throw Error("Lisensi pelanggan tidak aktif. Email update tidak dikirim.");
+  const response = await fetch("https://api.github.com/repos/ancreativeid/NEXORA-SERVICE-KASIR-HP/releases/latest", {
+    headers: { "Accept": "application/vnd.github+json", "User-Agent": "NEXORA-DIGITAL-Manual-Update" }
+  });
+  if (!response.ok) throw Error("GitHub Releases tidak dapat diperiksa: HTTP " + response.status);
+  const release = await response.json();
+  const apk = (release.assets || []).find(a => a.name === "NEXORA-SERVICE-KASIR-HP.apk");
+  if (!release.tag_name || !apk?.browser_download_url) throw Error("Rilis terbaru belum memiliki APK.");
+  const version = String(release.tag_name);
+  await send(env, order.email, "Update NEXORA SERVICE & KASIR HP " + version,
+    updateEmail(order, release, apk.browser_download_url));
+  const versions = Array.isArray(order.update_email_versions) ? order.update_email_versions : [];
+  order.update_email_versions = versions.includes(version) ? versions : [...versions, version];
+  order.last_update_email_sent_at = new Date().toISOString();
+  order.last_update_email_error = "";
+  order.last_update_email_version = version;
+  await env.LICENSES.put(orderKey, JSON.stringify(order));
+  return { version };
+}
