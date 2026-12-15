@@ -27,17 +27,17 @@ function licenseEmail(order,code,apk,guide,resend=false){
  </td></tr>
  <tr><td style="padding:25px 24px 10px">
  <h1 style="font-size:25px;line-height:1.3;margin:0 0 12px;color:#092e70">👋 Halo, Pelanggan Setia!</h1>
- <p style="font-size:15px;line-height:1.65;margin:0 0 18px;color:#18243a">Terima kasih <b>\${title.toLowerCase()}</b>, <b>\${esc(order.name)}</b>. Pembayaran Anda telah diverifikasi. Berikut kode lisensi dan tautan untuk mulai menggunakan NEXORA SERVICE &amp; KASIR HP.</p>
+ <p style="font-size:15px;line-height:1.65;margin:0 0 18px;color:#18243a">Terima kasih <b>${title.toLowerCase()}</b>, <b>${esc(order.name)}</b>. Pembayaran Anda telah diverifikasi. Berikut kode lisensi dan tautan untuk mulai menggunakan NEXORA SERVICE &amp; KASIR HP.</p>
  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eaf3ff;border:1px solid #72aaff;border-radius:14px;margin:16px 0 20px"><tr><td style="padding:18px 18px 17px">
  <div style="font-size:12px;font-weight:bold;letter-spacing:1px;color:#24589b">✓ LISENSI AKTIF</div>
  <div style="font-size:19px;font-weight:bold;color:#092e70;margin:8px 0 10px">Kode Lisensi Anda:</div>
- <div style="background:#083b91;color:#ffffff;border-radius:10px;padding:15px 10px;text-align:center;font-size:21px;line-height:1.4;font-weight:bold;letter-spacing:.5px;word-break:break-word">\${esc(code)}</div>
+ <div style="background:#083b91;color:#ffffff;border-radius:10px;padding:15px 10px;text-align:center;font-size:21px;line-height:1.4;font-weight:bold;letter-spacing:.5px;word-break:break-word">${esc(code)}</div>
  <div style="font-size:12px;line-height:1.6;color:#34527b;margin-top:10px">Simpan kode lisensi ini untuk aktivasi aplikasi. Lisensi permanen untuk 1 perangkat.</div>
  </td></tr></table>
  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:16px 0 8px"><tr><td>
- <a href="\${safeApk}" style="display:block;text-align:center;text-decoration:none;background:#eaf3ff;border:2px solid #1769df;border-radius:13px;padding:17px 12px;color:#0756c8;font-size:20px;line-height:1.35;font-weight:800;letter-spacing:.3px">⬇ DOWNLOAD APLIKASI</a>
+ <a href="${safeApk}" style="display:block;text-align:center;text-decoration:none;background:#eaf3ff;border:2px solid #1769df;border-radius:13px;padding:17px 12px;color:#0756c8;font-size:20px;line-height:1.35;font-weight:800;letter-spacing:.3px">⬇ DOWNLOAD APLIKASI</a>
  </td></tr><tr><td style="height:12px;font-size:1px;line-height:1px">&nbsp;</td></tr><tr><td>
- <a href="\${safeGuide}" style="display:block;text-align:center;text-decoration:none;background:#eaf3ff;border:2px solid #1769df;border-radius:13px;padding:17px 12px;color:#0756c8;font-size:20px;line-height:1.35;font-weight:800;letter-spacing:.3px">▤ DOWNLOAD PANDUAN</a>
+ <a href="${safeGuide}" style="display:block;text-align:center;text-decoration:none;background:#eaf3ff;border:2px solid #1769df;border-radius:13px;padding:17px 12px;color:#0756c8;font-size:20px;line-height:1.35;font-weight:800;letter-spacing:.3px">▤ DOWNLOAD PANDUAN</a>
  </td></tr></table>
  <div style="font-size:12px;line-height:1.5;text-align:center;color:#60738d;margin:8px 0 20px">Klik tulisan biru di atas untuk membuka tautan aplikasi atau panduan.</div>
  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #a8c9ff;border-radius:12px;margin:18px 0 18px"><tr><td colspan="5" style="background:#0b3c91;color:#ffffff;padding:11px 14px;border-radius:10px 10px 0 0;font-size:16px;font-weight:bold">⭐ Keunggulan Aplikasi</td></tr><tr>
@@ -53,9 +53,9 @@ function licenseEmail(order,code,apk,guide,resend=false){
  </td></tr></table>
  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f5f8fc;border:1px solid #e0e8f2;border-radius:10px;margin:18px 0"><tr><td style="padding:14px 16px;font-size:12px;line-height:1.8;color:#52647b">
  <b style="font-size:14px;color:#173b70">Ringkasan Pesanan</b><br>
- Nomor pesanan: <b>\${esc(order.id)}</b><br>Nama usaha: <b>\${esc(order.store)}</b><br>
+ Nomor pesanan: <b>${esc(order.id)}</b><br>Nama usaha: <b>${esc(order.store)}</b><br>
  Produk: NEXORA SERVICE &amp; KASIR HP<br>Lisensi: Permanen • 1 perangkat<br>
- Total pembayaran: <b>Rp\${money}</b><br>Status: <b style="color:#16834b">LUNAS / TERVERIFIKASI</b>
+ Total pembayaran: <b>Rp${money}</b><br>Status: <b style="color:#16834b">LUNAS / TERVERIFIKASI</b>
  </td></tr></table>
  <p style="font-size:13px;line-height:1.7;color:#42556e;margin:20px 0 0">Terima kasih telah memilih NEXORA. Semoga sukses selalu dalam bisnis dan layanan Anda!</p>
  <p style="font-size:13px;line-height:1.7;color:#173b70;margin:12px 0 20px"><b>Salam sukses,<br>NEXORA DIGITAL</b></p>
