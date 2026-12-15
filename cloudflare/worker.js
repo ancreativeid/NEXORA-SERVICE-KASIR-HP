@@ -1,4 +1,5 @@
 import { handleOrderRoutes } from "./orders.js";
+import { notifyLatestRelease } from "./release-notifications.js";
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra }
 });
@@ -56,6 +57,9 @@ function adminPage() {
   </script></body></html>`;
 }
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(notifyLatestRelease(env).catch(error => console.error("NEXORA release email notifier:", error)));
+  },
   async fetch(request, env) {
     if (request.method === "OPTIONS") return cors(new Response(null, { status: 204 }));
     const url = new URL(request.url);
