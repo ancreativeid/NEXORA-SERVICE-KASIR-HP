@@ -14,9 +14,56 @@ async function send(env, to, subject, html) {
   if (!response.ok || !result.ok) throw Error(result.error || "Pengiriman email gagal.");
 }
 function updateEmail(order, release, apkUrl) {
-  const version = String(release.tag_name || "").replace(/^v/i, "");
-  const notes = esc(String(release.body || "Perbaikan dan penyempurnaan aplikasi.").slice(0, 2500)).replace(/\r?\n/g, "<br>");
-  return `<!doctype html><html lang="id"><meta charset="utf-8"><body style="margin:0;padding:24px 10px;background:#eef3fa;font-family:Arial,sans-serif;color:#17304f"><main style="max-width:620px;margin:auto;background:#fff;border-radius:16px;overflow:hidden"><header style="padding:25px;background:#073b91;color:#fff"><div style="font-size:12px;letter-spacing:2px">NEXORA DIGITAL</div><h1 style="margin:8px 0 0;font-size:25px">Pembaruan Aplikasi Tersedia</h1><div style="color:#ffdc36;font-weight:bold">NEXORA SERVICE &amp; KASIR HP</div></header><section style="padding:24px"><p>Halo <b>${esc(order.name)}</b>,</p><p>Pembaruan aplikasi NEXORA SERVICE &amp; KASIR HP versi <b>${esc(version)}</b> sudah tersedia.</p><p style="text-align:center;margin:25px 0"><a href="${esc(apkUrl)}" style="display:inline-block;background:#1769df;color:#fff;text-decoration:none;padding:15px 24px;border-radius:10px;font-weight:bold">DOWNLOAD UPDATE APK</a></p><h3>Informasi pembaruan</h3><div style="padding:14px;background:#f2f6fc;border-radius:10px;line-height:1.6">${notes}</div><div style="margin-top:20px;padding:14px;background:#fff5d8;border:1px solid #ffc83d;border-radius:10px;line-height:1.6"><b>Penting sebelum memperbarui:</b><br>• Lisensi permanen Anda tetap berlaku. Tidak perlu membeli atau mengaktifkan lisensi ulang.<br>• Jangan uninstall aplikasi lama. Pasang APK langsung di atas aplikasi yang sudah ada.<br>• Buat backup data terlebih dahulu untuk berjaga-jaga.<br>• Pastikan proses instalasi menggunakan aplikasi NEXORA yang sama.</div><p style="line-height:1.6">Pembaruan perbaikan dan peningkatan fitur yang sudah ada diberikan tanpa biaya tambahan.</p><p>Salam sukses,<br><b>NEXORA DIGITAL</b></p></section><footer style="padding:16px;background:#073b91;color:#dceaff;text-align:center;font-size:12px">Email pemberitahuan resmi pembaruan NEXORA DIGITAL.</footer></main></body></html>`;
+  const version = esc(String(release.tag_name || "").replace(/^v/i, ""));
+  const notesRaw = String(release.body || "").trim();
+  const notes = notesRaw
+    ? esc(notesRaw.slice(0, 1800)).replace(/\r?\n/g, "<br>")
+    : "Perbaikan bug, peningkatan keamanan dan kompatibilitas, serta penyempurnaan fitur yang sudah tersedia.";
+  const safeApk = esc(apkUrl);
+  return `<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"></head>
+<body style="margin:0;padding:0;background:#eef3fa;font-family:Arial,Helvetica,sans-serif;color:#142b50">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#eef3fa;padding:22px 10px"><tr><td align="center">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:640px;background:#ffffff;border-radius:18px;overflow:hidden">
+<tr><td style="background:#073b91;background-image:linear-gradient(135deg,#062d72,#0878df);padding:25px 26px;color:#ffffff">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+<td valign="middle"><div style="font-size:12px;letter-spacing:2px;font-weight:bold;color:#d9eaff">NEXORA DIGITAL</div><div style="font-size:29px;line-height:1.15;font-weight:800;margin-top:5px">NEXORA</div><div style="font-size:18px;font-weight:bold;color:#ffdc36">SERVICE &amp; KASIR HP</div><div style="font-size:12px;line-height:1.5;color:#e4efff;margin-top:7px">Beli Sekali, Gunakan Terus,<br>dan Dapatkan Pembaruan.</div></td>
+<td align="right" valign="middle" style="font-size:30px">📱<br><span style="color:#65e28a;font-size:25px">✓</span></td>
+</tr></table></td></tr>
+<tr><td style="padding:24px 24px 8px">
+<h2 style="font-size:22px;line-height:1.3;color:#092e70;margin:0 0 12px">Halo, Pelanggan NEXORA DIGITAL!</h2>
+<p style="font-size:15px;line-height:1.65;color:#18243a;margin:0 0 17px">Terima kasih telah mempercayakan kebutuhan usaha dan layanan service HP Anda kepada NEXORA DIGITAL, <b>${esc(order.name || "Pelanggan NEXORA")}</b>.</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#e4f2ff;border:1px solid #a9d5ff;border-radius:14px;margin:10px 0 16px"><tr><td style="padding:19px 18px;text-align:center">
+<div style="font-size:12px;letter-spacing:1px;font-weight:bold;color:#2864a7">INFORMASI PEMBARUAN APLIKASI</div>
+<div style="font-size:22px;line-height:1.3;font-weight:800;color:#092e70;margin:8px 0 5px">NEXORA SERVICE &amp; KASIR HP</div>
+<div style="display:inline-block;background:#ffdc18;color:#142b50;font-size:17px;line-height:1.3;font-weight:800;padding:8px 16px;border-radius:30px">Versi terbaru telah tersedia!</div>
+<p style="font-size:14px;color:#23456e;margin:12px 0 0">Versi <b>${version}</b></p>
+</td></tr></table>
+<p style="font-size:14px;line-height:1.6;text-align:center;color:#18243a;margin:16px 8px 18px">Pembaruan ini merupakan bagian dari komitmen kami untuk terus meningkatkan kualitas, kenyamanan, keamanan, dan kinerja aplikasi.</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:18px 0 22px"><tr><td align="center">
+<a href="${safeApk}" style="display:block;max-width:490px;margin:0 auto;background:#0874df;background-image:linear-gradient(135deg,#0788f5,#0647b5);border:2px solid #0647b5;border-radius:15px;padding:18px 12px;color:#ffffff;text-decoration:none;font-size:22px;line-height:1.25;font-weight:800;letter-spacing:.3px">⬇ &nbsp; DOWNLOAD APK TERBARU</a>
+<div style="font-size:11px;line-height:1.5;color:#64748b;margin-top:8px">Tombol di atas terhubung langsung ke file APK versi terbaru.</div>
+</td></tr></table>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border:1px solid #1769df;border-radius:13px;margin:18px 0"><tr><td style="background:#073b91;color:#fff;padding:11px 15px;font-size:17px;font-weight:bold;border-radius:11px 11px 0 0">ⓘ &nbsp; Informasi Pembaruan</td></tr>
+<tr><td style="padding:15px 17px;font-size:14px;line-height:1.75;color:#172b49">
+<div>🟢 &nbsp; <b>Versi Terbaru:</b> ${version}</div><div>🟢 &nbsp; <b>Lisensi:</b> Permanen, tetap berlaku</div><div>🟢 &nbsp; <b>Biaya Pembaruan:</b> Gratis untuk perbaikan dan penyempurnaan fitur yang sudah tersedia</div><div>🟢 &nbsp; <b>Koneksi Internet:</b> Diperlukan untuk mengunduh APK pembaruan</div>
+</td></tr></table>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#fff0f0;border:1px solid #f04444;border-radius:13px;margin:18px 0"><tr><td style="background:#d92323;color:#fff;padding:11px 15px;font-size:17px;font-weight:bold;border-radius:11px 11px 0 0">⚠ &nbsp; PENTING SEBELUM UPDATE</td></tr>
+<tr><td style="padding:15px 17px;font-size:14px;line-height:1.75;color:#172b49">
+<b>1.</b> Pastikan data aplikasi sudah dicadangkan (backup).<br><b>2.</b> Jangan menghapus atau uninstall aplikasi versi lama.<br><b>3.</b> Instal APK terbaru langsung di atas aplikasi yang sudah terpasang.<br><b>4.</b> Lisensi Anda tetap berlaku dan tidak perlu melakukan pembelian ulang.
+</td></tr></table>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#e7f3ff;border:1px solid #b8dcff;border-radius:13px;margin:18px 0"><tr><td style="padding:17px">
+<div style="font-size:17px;font-weight:bold;color:#092e70;margin-bottom:7px">Komitmen NEXORA DIGITAL</div>
+<div style="font-size:14px;line-height:1.65;color:#183454">Kami berkomitmen memberikan pembaruan berkala berupa perbaikan bug, peningkatan keamanan, kompatibilitas perangkat, dan penyempurnaan fitur yang sudah tersedia.</div>
+<div style="font-size:12px;line-height:1.6;color:#42556e;margin-top:8px"><i>Pengembangan modul atau fitur baru berskala besar dapat memiliki informasi dan ketentuan tersendiri.</i></div>
+</td></tr></table>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f3f6fb;border:1px solid #e0e8f2;border-radius:10px;margin:18px 0"><tr><td style="padding:13px 15px;font-size:12px;line-height:1.6;color:#52647b"><b style="font-size:14px;color:#173b70">Catatan Rilis Versi ${version}</b><br>${notes}</td></tr></table>
+<p style="font-size:14px;line-height:1.65;color:#42556e;margin:20px 0 8px">Terima kasih telah menjadi bagian dari pengguna NEXORA DIGITAL.</p>
+<p style="font-size:15px;line-height:1.6;color:#173b70;margin:8px 0 20px"><b>Salam hangat,<br>NEXORA DIGITAL</b></p>
+</td></tr>
+<tr><td style="background:#062d72;padding:18px 20px;text-align:center;color:#ffffff"><div style="font-size:18px;font-weight:bold;letter-spacing:1px">NEXORA DIGITAL</div><div style="font-size:11px;line-height:1.6;color:#dceaff;margin-top:5px">SERVICE &amp; KASIR HP<br>Email pemberitahuan resmi pembaruan aplikasi.</div></td></tr>
+</table></td></tr></table></body></html>`;
 }
 export async function notifyLatestRelease(env) {
   if (!env.LICENSES) throw Error("KV binding LICENSES tidak tersedia.");
