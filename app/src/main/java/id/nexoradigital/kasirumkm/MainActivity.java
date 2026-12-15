@@ -169,7 +169,7 @@ public class MainActivity extends Activity {
         });
         TextView foot=text("NEXORA DIGITAL  •  Teknologi Mudah, Bisnis Lebih Maju.",10,MUTED,false);foot.setGravity(Gravity.CENTER);LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=24;screen.addView(foot,fp);setContentView(screen);
     }
-        private void showHome(){pageHistory.clear();currentPage="Beranda";render();}
+        private void showHome(){pageHistory.clear();currentPage="Beranda";render();AppUpdateManager.check(this);}
     private boolean isAdmin(){return "admin".equals(currentUserRole);}
     private boolean requireLicense(){
         if(LicenseManager.hasActivation(this))return true;
