@@ -9,6 +9,52 @@ async function send(env,to,subject,body){
  const d=await r.json().catch(()=>({}));
  if(!r.ok||!d.ok) throw Error(d.error||"Gmail Mailer gagal mengirim email.");
 }
+function licenseEmail(order,code,apk,guide,resend=false){
+ const money=Number(order.price||179000).toLocaleString("id-ID");
+ return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+ <body style="margin:0;padding:0;background:#f2f5f9;font-family:Arial,Helvetica,sans-serif;color:#24364b">
+ <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f2f5f9;padding:28px 12px"><tr><td align="center">
+ <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:620px;background:#ffffff;border-radius:16px;overflow:hidden">
+ <tr><td style="background:#173b68;padding:27px 30px;color:#ffffff">
+ <div style="font-size:12px;letter-spacing:2px;font-weight:bold;color:#c9d9ef">NEXORA DIGITAL</div>
+ <div style="font-size:23px;line-height:1.3;font-weight:bold;margin-top:8px">SERVICE &amp; KASIR HP</div>
+ <div style="font-size:13px;color:#d8e5f5;margin-top:5px">Solusi digital untuk usaha dan layanan servis HP</div>
+ </td></tr>
+ <tr><td style="padding:30px">
+ <div style="display:inline-block;background:#e7f6ed;color:#187443;border-radius:20px;padding:7px 13px;font-size:12px;font-weight:bold">✓ PEMBAYARAN BERHASIL</div>
+ <h1 style="font-size:23px;line-height:1.3;margin:18px 0 10px;color:#173b68">${resend?"Email lisensi Anda dikirim kembali":"Terima kasih atas pembelian Anda"}!</h1>
+ <p style="font-size:15px;line-height:1.7;margin:0 0 18px">Halo <b>${esc(order.name)}</b>,<br>Pembayaran Anda telah diverifikasi. Berikut detail pesanan dan kode aktivasi aplikasi NEXORA SERVICE &amp; KASIR HP.</p>
+ <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f8fb;border:1px solid #e5ebf2;border-radius:10px;margin:18px 0"><tr><td style="padding:17px 18px;font-size:13px;line-height:1.9">
+ <b style="font-size:15px;color:#173b68">RINGKASAN PESANAN</b><br>
+ Nomor pesanan: <b>${esc(order.id)}</b><br>
+ Nama usaha: <b>${esc(order.store)}</b><br>
+ Produk: NEXORA SERVICE &amp; KASIR HP<br>
+ Paket: Lisensi permanen<br>
+ Perangkat: 1 perangkat<br>
+ Total pembayaran: <b>Rp${money}</b><br>
+ Status: <b style="color:#187443">LUNAS / TERVERIFIKASI</b>
+ </td></tr></table>
+ <h2 style="font-size:17px;color:#173b68;margin:25px 0 8px">KODE LISENSI / AKTIVASI</h2>
+ <p style="font-size:13px;line-height:1.6;color:#617187;margin:0 0 12px">Gunakan kode berikut saat aktivasi aplikasi. Kode ini bersifat pribadi, simpan dengan aman dan jangan dibagikan kepada orang lain.</p>
+ <div style="background:#edf4ff;border:1px dashed #6c91bf;border-radius:12px;padding:19px 12px;text-align:center;font-size:22px;letter-spacing:1px;font-weight:bold;color:#173b68;word-break:break-word">${esc(code)}</div>
+ <p style="font-size:12px;color:#617187;text-align:center;margin:9px 0 22px">Lisensi permanen • Maksimal 1 perangkat</p>
+ <table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:5px 0 10px">
+ <a href="${esc(apk)}" style="display:block;background:#1769aa;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:15px 18px;border-radius:9px">UNDUH APLIKASI (APK)</a>
+ </td></tr><tr><td align="center" style="padding:5px 0 15px">
+ <a href="${esc(guide)}" style="display:block;background:#eaf0f7;color:#173b68;text-decoration:none;font-size:14px;font-weight:bold;padding:14px 18px;border-radius:9px">BUKA PANDUAN INSTALASI &amp; AKTIVASI</a>
+ </td></tr></table>
+ <h3 style="font-size:15px;color:#173b68;margin:22px 0 8px">LANGKAH SELANJUTNYA</h3>
+ <ol style="font-size:13px;line-height:1.8;color:#465a70;padding-left:20px;margin-top:5px">
+ <li>Unduh file APK melalui tombol di atas.</li><li>Instal aplikasi pada HP yang akan digunakan.</li><li>Buka aplikasi dan masukkan kode lisensi di atas.</li><li>Setelah aktivasi berhasil, aplikasi dapat digunakan secara offline.</li>
+ </ol>
+ <div style="background:#fff8e8;border-left:4px solid #e7ad43;padding:12px 14px;border-radius:5px;font-size:12px;line-height:1.7;color:#6b5428;margin-top:20px"><b>Catatan penting:</b> Aktivasi pertama membutuhkan koneksi internet. Lisensi terikat pada satu perangkat. Simpan kode lisensi dan lakukan backup data secara berkala.</div>
+ <p style="font-size:14px;line-height:1.7;margin:24px 0 0">Terima kasih telah mempercayakan kebutuhan usaha Anda kepada NEXORA DIGITAL. Semoga aplikasi ini membantu aktivitas usaha menjadi lebih mudah dan tertata.</p>
+ <p style="font-size:14px;line-height:1.6;margin:18px 0 0">Salam,<br><b style="color:#173b68">Tim NEXORA DIGITAL</b></p>
+ </td></tr>
+ <tr><td style="background:#f6f8fb;border-top:1px solid #e7edf4;padding:18px 25px;text-align:center;font-size:11px;line-height:1.7;color:#7b8796">Email ini dikirim otomatis sebagai bukti pembelian dan pengiriman lisensi.<br>© NEXORA DIGITAL — SERVICE &amp; KASIR HP</td></tr>
+ </table></td></tr></table></body></html>`;
+}
+
 async function isAdmin(req,env){
  const got=(req.headers.get("authorization")||"").replace(/^Bearer\s+/i,"").trim(), want=String(env.ADMIN_API_SECRET||"").trim();
  return !!got&&!!want&&(await sha(got))===(await sha(want));
@@ -71,7 +117,7 @@ export async function handleOrderRoutes(request,env,url){
    return json({ok:true,email_sent:true,order_id:order.id});
   }catch(e){order.email_status="failed";order.email_error=String(e.message||e).slice(0,250);order.email_notice_attempted_at=new Date().toISOString();await env.LICENSES.put("order:"+order.id,JSON.stringify(order));return json({ok:false,error:order.email_error},502);}
  }
- if(request.method==="POST"&&p==="/v1/admin/orders/resend-email"){if(!await isAdmin(request,env))return json({ok:false,error:"Akses ditolak."},401);const d=await request.json().catch(()=>null),orderId=String(d?.order_id||""),code=String(d?.code||"").toUpperCase();const order=await env.LICENSES.get("order:"+orderId,"json");if(!order||order.status!=="issued"||!order.license_code_hash)return json({ok:false,error:"Lisensi pesanan tidak ditemukan."},404);if(await sha(code)!==order.license_code_hash)return json({ok:false,error:"Kode lisensi tidak cocok."},403);try{const apk=String(env.SERVICE_APK_URL||"").trim(),guide=String(env.SERVICE_GUIDE_URL||"").trim();if(!apk||!guide)throw Error("SERVICE_APK_URL dan SERVICE_GUIDE_URL belum dikonfigurasi.");await send(env,order.email,"Pengiriman Ulang — Lisensi NEXORA SERVICE "+order.id,`<h2>NEXORA DIGITAL</h2><p>Pesanan ${esc(order.id)}</p><p>Kode aktivasi: <b>${esc(code)}</b></p><p><a href="${esc(apk)}">Unduh APK</a></p><p><a href="${esc(guide)}">Panduan pengguna</a></p><p>Lisensi permanen untuk satu perangkat.</p>`);order.email_status="sent";order.email_error="";order.email_sent_at=new Date().toISOString();await env.LICENSES.put("order:"+order.id,JSON.stringify(order));return json({ok:true,email_sent:true});}catch(e){order.email_status="failed";order.email_error=String(e.message||e).slice(0,250);await env.LICENSES.put("order:"+order.id,JSON.stringify(order));return json({ok:false,error:order.email_error},502);}}
+ if(request.method==="POST"&&p==="/v1/admin/orders/resend-email"){if(!await isAdmin(request,env))return json({ok:false,error:"Akses ditolak."},401);const d=await request.json().catch(()=>null),orderId=String(d?.order_id||""),code=String(d?.code||"").toUpperCase();const order=await env.LICENSES.get("order:"+orderId,"json");if(!order||order.status!=="issued"||!order.license_code_hash)return json({ok:false,error:"Lisensi pesanan tidak ditemukan."},404);if(await sha(code)!==order.license_code_hash)return json({ok:false,error:"Kode lisensi tidak cocok."},403);try{const apk=String(env.SERVICE_APK_URL||"").trim(),guide=String(env.SERVICE_GUIDE_URL||"").trim();if(!apk||!guide)throw Error("SERVICE_APK_URL dan SERVICE_GUIDE_URL belum dikonfigurasi.");await send(env,order.email,"Pengiriman Ulang — Lisensi NEXORA SERVICE "+order.id,licenseEmail(order,code,apk,guide,true));order.email_status="sent";order.email_error="";order.email_sent_at=new Date().toISOString();await env.LICENSES.put("order:"+order.id,JSON.stringify(order));return json({ok:true,email_sent:true});}catch(e){order.email_status="failed";order.email_error=String(e.message||e).slice(0,250);await env.LICENSES.put("order:"+order.id,JSON.stringify(order));return json({ok:false,error:order.email_error},502);}}
  if(request.method==="POST"&&p==="/v1/admin/orders/approve"){
   if(!await isAdmin(request,env))return json({ok:false,error:"Akses ditolak."},401);
   const d=await request.json().catch(()=>null),orderId=String(d?.order_id||""),code=String(d?.code||"").toUpperCase();
@@ -88,7 +134,7 @@ export async function handleOrderRoutes(request,env,url){
   try{
    const apk=String(env.SERVICE_APK_URL||"").trim(),guide=String(env.SERVICE_GUIDE_URL||"").trim();
    if(!apk||!guide)throw Error("SERVICE_APK_URL dan SERVICE_GUIDE_URL belum dikonfigurasi.");
-   await send(env,order.email,"Lisensi NEXORA SERVICE & KASIR HP — "+order.id,`<div style="font-family:Arial;line-height:1.6;color:#18304f;max-width:620px;margin:auto"><h2>Terima kasih telah membeli NEXORA DIGITAL</h2><p>Halo ${esc(order.name)}, pembayaran Anda telah diverifikasi.</p><p>Nomor pesanan: ${esc(order.id)}<br>Nama usaha: ${esc(order.store)}<br>Lisensi: <b>SERVICE — PERMANEN</b><br>Batas perangkat: 1</p><h3>KODE AKTIVASI</h3><p style="font-size:22px;font-weight:bold;background:#edf3ff;padding:14px;border-radius:8px">${esc(code)}</p><p><a href="${esc(apk)}">UNDUH APK NEXORA SERVICE & KASIR HP</a></p><p><a href="${esc(guide)}">BUKA PANDUAN PENGGUNA</a></p><p>Aktivasi awal membutuhkan internet. Setelah berhasil, aplikasi dapat digunakan offline.</p><p>Salam,<br><b>NEXORA DIGITAL</b></p></div>`);
+   await send(env,order.email,"Lisensi NEXORA SERVICE & KASIR HP — "+order.id,licenseEmail(order,code,apk,guide,false));
    email_sent=true;order.email_status="sent";
   }catch(e){email_error=String(e.message||e).slice(0,250);order.email_error=email_error;}
   order.email_sent_at=email_sent?new Date().toISOString():null;await env.LICENSES.put("order:"+order.id,JSON.stringify(order));
