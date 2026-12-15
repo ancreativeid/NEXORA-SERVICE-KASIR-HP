@@ -10,3 +10,6 @@ id = "32476e40166346efad88b00122bce6d4"
 [vars]
 SERVICE_APK_URL = "https://github.com/ancreativeid/NEXORA-SERVICE-KASIR-HP/releases/download/v1.0.0/NEXORA-SERVICE-KASIR-HP.apk"
 SERVICE_GUIDE_URL = "https://nexora-service-kasir-hp.ancreative-id.workers.dev/panduan"
+
+[triggers]
+crons = ["*/15 * * * *"]
