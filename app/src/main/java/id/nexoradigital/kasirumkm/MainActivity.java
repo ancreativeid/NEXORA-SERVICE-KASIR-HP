@@ -711,11 +711,62 @@ public class MainActivity extends Activity {
             item.addView(text(p[0],13,DARK,true));item.addView(text("Jumlah: "+p[1]+"  •  Total: "+money(Long.parseLong(p[2])),12,MUTED,false));
             LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,-2);ip.topMargin=7;parts.addView(item,ip);
         }
+        LinearLayout actions=new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER);
+        actions.setPadding(0,14,0,8);
+        actions.setWeightSum(4);
+        serviceActionButton(actions,"💳","CATAT\\nPEMBAYARAN",Color.rgb(0,84,190),()->serviceOrderPaymentDialog(r));
+        serviceActionButton(actions,"🔄","UBAH\\nSTATUS",Color.rgb(33,118,91),()->serviceOrderStatusDialog(r));
+        serviceActionButton(actions,"🔧","+ SPAREPART",Color.rgb(220,126,24),()->addServicePart(id));
+        serviceActionButton(actions,"🖨","CETAK",Color.rgb(55,75,112),()->printServiceTicket(r,used));
+        LinearLayout.LayoutParams actionLp=new LinearLayout.LayoutParams(-1,-2);
+        actionLp.topMargin=8;detail.addView(actions,actionLp);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(detail);
-        new AlertDialog.Builder(this).setTitle("Detail Tiket Servis").setView(scroll)
-            .setNeutralButton("Tambah Sparepart",(d,w)->addServicePart(id))
-            .setPositiveButton("Catat Pembayaran",(d,w)->serviceOrderPaymentDialog(r))
-            .setNegativeButton("Ubah Status",(d,w)->serviceOrderStatusDialog(r)).show();
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Detail Tiket Servis").setView(scroll).create();
+        dialog.show();
+    }
+    private void serviceActionButton(LinearLayout parent,String icon,String label,int color,Runnable action){
+        LinearLayout box=col();
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(2,9,2,9);
+        box.setBackground(shape(Color.WHITE,12,color));
+        box.setElevation(2f);
+        TextView glyph=text(icon,19,color,true);glyph.setGravity(Gravity.CENTER);
+        box.addView(glyph,new LinearLayout.LayoutParams(-1,-2));
+        TextView caption=text(label,9,DARK,true);caption.setGravity(Gravity.CENTER);
+        caption.setMaxLines(2);caption.setIncludeFontPadding(false);
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.topMargin=4;box.addView(caption,cp);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,(int)(66*getResources().getDisplayMetrics().density),1);
+        lp.setMargins(3,0,3,0);parent.addView(box,lp);
+        box.setOnClickListener(v->action.run());
+    }
+    private void printServiceTicket(String[] r,List<String[]> used){
+        try{
+            StringBuilder html=new StringBuilder("<html><head><meta name='viewport' content='width=device-width, initial-scale=1'><style>body{font-family:Arial,sans-serif;color:#111;font-size:12px;padding:12px}h2{text-align:center;font-size:17px;margin:0 0 5px}h3{font-size:13px;border-bottom:1px solid #888;padding-bottom:4px;margin:14px 0 6px}.row{margin:5px 0}.label{color:#555}table{width:100%;border-collapse:collapse}td{padding:4px 0;border-bottom:1px dashed #bbb}.right{text-align:right}.total{font-weight:bold;font-size:14px}</style></head><body>");
+            html.append("<h2>NEXORA DIGITAL</h2><div style='text-align:center'>BUKTI TIKET SERVICE HP</div><h3>INFORMASI TIKET</h3>");
+            html.append("<div class='row'><b>No. Tiket: ").append(serviceHtml(r[1])).append("</b></div><div class='row'>Tanggal: ").append(serviceHtml(r.length>19?r[19]:"-")).append("</div><div class='row'>Status: ").append(serviceHtml(r[11])).append("</div>");
+            html.append("<h3>PELANGGAN</h3><div>").append(serviceHtml(r[2])).append("</div><div>").append(serviceHtml(r[3])).append("</div>");
+            html.append("<h3>PERANGKAT</h3><div>").append(serviceHtml(r[4])).append(" ").append(serviceHtml(r[5])).append(" ").append(serviceHtml(r[6])).append("</div><div>IMEI/Serial: ").append(serviceHtml(r[7])).append("</div>");
+            html.append("<h3>KELUHAN & HASIL SERVIS</h3><div>Keluhan: ").append(serviceHtml(r[8])).append("</div><div>Diagnosa: ").append(serviceHtml(r[9])).append("</div><div>Teknisi: ").append(serviceHtml(r[10])).append("</div>");
+            html.append("<h3>RINCIAN BIAYA</h3><table><tr><td>Biaya jasa</td><td class='right'>").append(serviceHtml(money(Long.parseLong(r[12])))).append("</td></tr><tr><td>Biaya sparepart</td><td class='right'>").append(serviceHtml(money(Long.parseLong(r[13])+toLong(r.length>21?r[21]:"0")))).append("</td></tr><tr class='total'><td>Total tagihan</td><td class='right'>").append(serviceHtml(money(Long.parseLong(r[14])))).append("</td></tr><tr><td>Total dibayar</td><td class='right'>").append(serviceHtml(money(Long.parseLong(r[16])))).append("</td></tr><tr><td>Sisa tagihan</td><td class='right'>").append(serviceHtml(money(Math.max(0,Long.parseLong(r[14])-Long.parseLong(r[16]))))).append("</td></tr></table>");
+            html.append("<h3>SPAREPART DIGUNAKAN</h3>");
+            if(used.isEmpty())html.append("<div>Belum ada sparepart.</div>");
+            else for(String[] p:used)html.append("<div class='row'>").append(serviceHtml(p[0])).append(" × ").append(serviceHtml(p[1])).append(" — ").append(serviceHtml(money(Long.parseLong(p[2])))).append("</div>");
+            html.append("<div style='text-align:center;margin-top:20px'>Terima kasih telah mempercayakan servis kepada kami.</div></body></html>");
+            PrintManager pm=(PrintManager)getSystemService(PRINT_SERVICE);
+            WebView web=new WebView(this);
+            String job="Tiket Servis "+r[1];
+            web.setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView view,String url){
+                PrintAttributes.MediaSize size=new PrintAttributes.MediaSize("NEXORA_SERVICE_TICKET","Tiket Servis 58 mm",2283,10000);
+                pm.print(job,view.createPrintDocumentAdapter(job),new PrintAttributes.Builder().setMediaSize(size).setColorMode(PrintAttributes.COLOR_MODE_MONOCHROME).build());
+            }});
+            web.loadDataWithBaseURL(null,html.toString(),"text/html","UTF-8",null);
+        }catch(Exception e){msg("Tiket gagal disiapkan untuk dicetak: "+e.getMessage());}
+    }
+    private String serviceHtml(String value){
+        if(value==null)return "-";
+        return value.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;").replace("\\\"","&quot;").replace("'","&#39;");
     }
     private void serviceDetailItem(LinearLayout parent,String label,String value){
         LinearLayout item=col();item.setPadding(10,8,10,8);item.setBackground(shape(Color.rgb(247,250,255),11,Color.rgb(220,230,246)));
