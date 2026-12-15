@@ -65,13 +65,32 @@ function updateEmail(order, release, apkUrl) {
 <tr><td style="background:#062d72;padding:18px 20px;text-align:center;color:#ffffff"><div style="font-size:18px;font-weight:bold;letter-spacing:1px">NEXORA DIGITAL</div><div style="font-size:11px;line-height:1.6;color:#dceaff;margin-top:5px">SERVICE &amp; KASIR HP<br>Email pemberitahuan resmi pembaruan aplikasi.</div></td></tr>
 </table></td></tr></table></body></html>`;
 }
+
+export async function fetchLatestRelease() {
+  const response = await fetch("https://github.com/ancreativeid/NEXORA-SERVICE-KASIR-HP/releases.atom", {
+    headers: { "User-Agent": "NEXORA-DIGITAL-Release-Notifier", "Accept": "application/atom+xml" }
+  });
+  if (!response.ok) throw Error("Feed rilis GitHub tidak dapat diperiksa: HTTP " + response.status);
+  const xml = await response.text();
+  const entry = xml.match(/<entry>([\\s\\S]*?)<\\/entry>/i)?.[1];
+  if (!entry) throw Error("Belum ada rilis aplikasi yang tersedia.");
+  const link = entry.match(/<link[^>]+href=["']([^"']+\/releases\/tag\/([^"'?]+))["']/i);
+  if (!link) throw Error("Tag rilis terbaru tidak ditemukan.");
+  const tag = link[2];
+  const updated = entry.match(/<updated>([^<]+)<\\/updated>/i)?.[1] || "";
+  const title = entry.match(/<title>([\\s\\S]*?)<\\/title>/i)?.[1] || "";
+  return {
+    tag_name: tag,
+    name: title.replace(/&amp;/g, "&").trim(),
+    body: "Pembaruan aplikasi NEXORA SERVICE & KASIR HP versi " + tag + ".",
+    published_at: updated,
+    assets: [{ name: "NEXORA-SERVICE-KASIR-HP.apk", browser_download_url: "https://github.com/ancreativeid/NEXORA-SERVICE-KASIR-HP/releases/download/" + encodeURIComponent(tag) + "/NEXORA-SERVICE-KASIR-HP.apk" }]
+  };
+}
+
 export async function notifyLatestRelease(env) {
   if (!env.LICENSES) throw Error("KV binding LICENSES tidak tersedia.");
-  const response = await fetch("https://api.github.com/repos/ancreativeid/NEXORA-SERVICE-KASIR-HP/releases/latest", {
-    headers: { "Accept": "application/vnd.github+json", "User-Agent": "NEXORA-DIGITAL-Release-Notifier" }
-  });
-  if (!response.ok) throw Error("GitHub Releases tidak dapat diperiksa: HTTP " + response.status);
-  const release = await response.json();
+  const release = await fetchLatestRelease();
   const apk = (release.assets || []).find(a => a.name === "NEXORA-SERVICE-KASIR-HP.apk");
   if (!release.tag_name || !apk?.browser_download_url) throw Error("Rilis terbaru belum memiliki APK.");
   const version = String(release.tag_name);
@@ -117,11 +136,7 @@ export async function sendUpdateToOrder(env, order, orderKey) {
   const license = await env.LICENSES.get("license:" + order.license_code_hash, "json");
   if (!license || license.status !== "active")
     throw Error("Lisensi pelanggan tidak aktif. Email update tidak dikirim.");
-  const response = await fetch("https://api.github.com/repos/ancreativeid/NEXORA-SERVICE-KASIR-HP/releases/latest", {
-    headers: { "Accept": "application/vnd.github+json", "User-Agent": "NEXORA-DIGITAL-Manual-Update" }
-  });
-  if (!response.ok) throw Error("GitHub Releases tidak dapat diperiksa: HTTP " + response.status);
-  const release = await response.json();
+  const release = await fetchLatestRelease();
   const apk = (release.assets || []).find(a => a.name === "NEXORA-SERVICE-KASIR-HP.apk");
   if (!release.tag_name || !apk?.browser_download_url) throw Error("Rilis terbaru belum memiliki APK.");
   const version = String(release.tag_name);
