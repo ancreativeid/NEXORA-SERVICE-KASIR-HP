@@ -39,8 +39,9 @@ jobs:
         run: |
           set -euo pipefail
           TAG="v1.0.${BUILD_RUN_NUMBER}"
-          LATEST_TAG="$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""')"
-          if [ -n "$LATEST_TAG" ] && [ "$(printf "%s\\n%s\\n" "${LATEST_TAG#v}" "${TAG#v}" | sort -V | tail -n 1)" = "${LATEST_TAG#v}" ]; then
+          LATEST_TAG="$(gh api "/repos/${GITHUB_REPOSITORY}/releases/latest" --jq '.tag_name' 2>/dev/null || true)"
+          LATEST_NUMBER="$(printf '%s' "$LATEST_TAG" | sed -nE 's/^v1\\.0\\.([0-9]+)$/\\1/p')"
+          if [ -n "$LATEST_NUMBER" ] && [ "$LATEST_NUMBER" -ge "$BUILD_RUN_NUMBER" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "Versi $LATEST_TAG sudah lebih baru atau sama dengan $TAG."
           else
