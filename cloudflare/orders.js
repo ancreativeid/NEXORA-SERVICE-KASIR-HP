@@ -13,7 +13,7 @@ function licenseEmail(order,code,apk,guide,resend=false){
  const money=Number(order.price||179000).toLocaleString("id-ID");
  const title=resend?"Email lisensi Anda dikirim kembali":"Terima kasih atas pembelian Anda";
  const safeApk=esc(apk), safeGuide=esc(guide);
- return \`<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+ return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
  <body style="margin:0;padding:0;background:#eef3fa;font-family:Arial,Helvetica,sans-serif;color:#142b50">
  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#eef3fa;padding:22px 10px"><tr><td align="center">
  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:640px;background:#ffffff;border-radius:18px;overflow:hidden">
@@ -63,7 +63,7 @@ function licenseEmail(order,code,apk,guide,resend=false){
  <tr><td style="background:#073b91;padding:19px 20px;text-align:center;color:#ffffff">
  <div style="font-size:18px;font-weight:bold;letter-spacing:1px">NEXORA DIGITAL</div>
  <div style="font-size:11px;line-height:1.6;color:#dceaff;margin-top:5px">Terima kasih atas kepercayaan Anda.<br>Email otomatis pengiriman lisensi NEXORA SERVICE &amp; KASIR HP.</div>
- </td></tr></table></td></tr></table></body></html>\`;
+ </td></tr></table></td></tr></table></body></html>`;
 }
 
 async function isAdmin(req,env){
@@ -86,7 +86,7 @@ export async function handleOrderRoutes(request,env,url){
  const p=url.pathname;
  if(request.method==="GET"&&(p==="/order"||p==="/order/"))return html(formPage());
  if(request.method==="GET"&&(p==="/admin/orders"||p==="/admin/orders/"))return html(adminPage());
- if(request.method==="GET"&&(p==="/panduan"||p==="/panduan/"))return html(\`<!doctype html>
+ if(request.method==="GET"&&(p==="/panduan"||p==="/panduan/"))return html(`<!doctype html>
 <html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Panduan Lengkap NEXORA SERVICE &amp; KASIR HP</title>
 <style>
@@ -208,7 +208,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:22px 8px}
 <h3>Praktik keamanan</h3><ul><li>Gunakan kata sandi akun yang tidak mudah ditebak.</li><li>Jangan berikan akses Admin kepada semua pegawai.</li><li>Jangan membagikan kode lisensi, kata sandi akun, atau kata sandi backup.</li><li>Periksa kembali nominal transaksi, pembayaran servis, dan stok sebelum menyimpan.</li><li>Buat backup rutin dan setelah perubahan data penting.</li><li>Simpan backup di tempat aman yang terpisah dari HP operasional.</li></ul>
 <div class="ok"><b>Butuh bantuan?</b> Hubungi NEXORA DIGITAL melalui kontak resmi tempat pembelian. Sertakan penjelasan kendala dan tangkapan layar yang tidak menampilkan kode lisensi, kata sandi, atau data pribadi pelanggan.</div></section>
 <footer><b>NEXORA DIGITAL</b><br>Teknologi Mudah, Bisnis Lebih Maju.<br>Panduan pengguna NEXORA SERVICE &amp; KASIR HP</footer>
-</main></body></html>\`);
+</main></body></html>`);
 
 
  if(request.method==="POST"&&p==="/v1/orders"){
