@@ -22,36 +22,40 @@ jobs:
         run: |
           set -euo pipefail
           ARTIFACT_ID="$(gh api "/repos/${GITHUB_REPOSITORY}/actions/runs/${BUILD_RUN_ID}/artifacts" --jq '.artifacts[] | select(.name=="service-kasir-hp-release" and .expired==false) | .id' | head -n 1)"
-          if [ -z "$ARTIFACT_ID" ]; then
-            echo "::error::Artifact APK dari build berhasil tidak ditemukan."
-            exit 1
-          fi
+          if [ -z "$ARTIFACT_ID" ]; then echo "::error::Artifact APK tidak ditemukan."; exit 1; fi
           gh api -H "Accept: application/vnd.github+json" "/repos/${GITHUB_REPOSITORY}/actions/artifacts/${ARTIFACT_ID}/zip" > artifact.zip
           mkdir artifact
           unzip -q artifact.zip -d artifact
           APK="$(find artifact -type f -name '*.apk' -print -quit)"
-          if [ -z "$APK" ]; then
-            echo "::error::File APK tidak ditemukan di artifact."
-            exit 1
-          fi
+          if [ -z "$APK" ]; then echo "::error::File APK tidak ditemukan."; exit 1; fi
           mkdir release
           cp "$APK" release/NEXORA-SERVICE-KASIR-HP.apk
-          echo "APK_FILE=release/NEXORA-SERVICE-KASIR-HP.apk" >> "$GITHUB_ENV"
 
-      - name: Publish versioned release automatically
+      - name: Skip publication if a newer version is already released
+        id: guard
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD_RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
-          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           set -euo pipefail
           TAG="v1.0.${BUILD_RUN_NUMBER}"
-          LATEST_TAG="$(gh release view --json tagName --jq .tagName 2>/dev/null || true)"
+          LATEST_TAG="$(gh release list --limit 1 --json tagName --jq '.[0].tagName // ""')"
           if [ -n "$LATEST_TAG" ] && [ "$(printf "%s\\n%s\\n" "${LATEST_TAG#v}" "${TAG#v}" | sort -V | tail -n 1)" = "${LATEST_TAG#v}" ]; then
-            echo "Release $LATEST_TAG sudah sama atau lebih baru; lewati publikasi $TAG."
-            exit 0
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Versi $LATEST_TAG sudah lebih baru atau sama dengan $TAG."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
-          gh release create "$TAG" "$APK_FILE" \
-            --target "$SOURCE_SHA" \
-            --title "NEXORA SERVICE & KASIR HP $TAG" \
-            --notes "Pembaruan NEXORA SERVICE & KASIR HP. Lisensi permanen pelanggan lama tetap berlaku. Backup data sebelum memasang update disarankan."
+
+      - name: Publish versioned APK release
+        if: steps.guard.outputs.skip != 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.event.workflow_run.run_number }}
+          target_commitish: ${{ github.event.workflow_run.head_sha }}
+          name: NEXORA SERVICE & KASIR HP v1.0.${{ github.event.workflow_run.run_number }}
+          body: "Pembaruan NEXORA SERVICE & KASIR HP. Lisensi permanen pelanggan lama tetap berlaku. Backup data sebelum memasang update disarankan."
+          files: release/NEXORA-SERVICE-KASIR-HP.apk
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
