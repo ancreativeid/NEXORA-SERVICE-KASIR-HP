@@ -1,5 +1,5 @@
 import { handleOrderRoutes } from "./orders.js";
-import { notifyLatestRelease } from "./release-notifications.js";
+import { notifyLatestRelease, fetchLatestRelease } from "./release-notifications.js";
 const json = (data, status = 200, extra = {}) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra }
 });
@@ -67,11 +67,7 @@ export default {
     if (orderResponse) return cors(orderResponse);
     if (request.method === "GET" && url.pathname === "/v1/app-version") {
       try {
-        const releaseResponse = await fetch("https://api.github.com/repos/ancreativeid/NEXORA-SERVICE-KASIR-HP/releases/latest", {
-          headers: { "Accept": "application/vnd.github+json", "User-Agent": "NEXORA-DIGITAL-App-Updater" }
-        });
-        if (!releaseResponse.ok) return cors(json({ ok: false, error: "Informasi update belum tersedia." }, 502));
-        const release = await releaseResponse.json();
+        const release = await fetchLatestRelease();
         const apk = (release.assets || []).find(asset => asset.name === "NEXORA-SERVICE-KASIR-HP.apk");
         if (!apk || !release.tag_name) return cors(json({ ok: false, error: "APK update belum dipublikasikan." }, 404));
         return cors(json({
@@ -81,7 +77,8 @@ export default {
           releaseNotes: String(release.body || "").slice(0, 3000),
           publishedAt: release.published_at || ""
         }));
-      } catch (_) {
+      } catch (error) {
+        console.error("NEXORA app version check:", error);
         return cors(json({ ok: false, error: "Gagal memeriksa versi terbaru." }, 502));
       }
     }
