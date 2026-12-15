@@ -57,7 +57,7 @@ export async function notifyLatestRelease(env) {
         failed++;
       }
     }
-    if (sent >= 10 || !page.list_complete) break;
+    if (sent >= 10 || page.list_complete || !page.cursor) break;
     cursor = page.cursor;
   } while (cursor);
   return { ok: true, version, sent, failed, skipped, processed };
