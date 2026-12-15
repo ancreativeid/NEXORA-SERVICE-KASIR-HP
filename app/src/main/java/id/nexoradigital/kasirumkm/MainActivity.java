@@ -772,7 +772,8 @@ public class MainActivity extends Activity {
             preview.loadDataWithBaseURL("file:///android_asset/",html,"text/html","UTF-8",null);
             new AlertDialog.Builder(this).setTitle("Pratinjau Tiket Service")
                 .setView(preview)
-                .setPositiveButton("CETAK SISTEM ANDROID / WI-FI",(d,w)->printServiceTicketDocument(r[1],html))
+                .setPositiveButton("CETAK PRINTER BLUETOOTH",(d,w)->printServiceTicketBluetooth(html))
+                .setNeutralButton("Cetak Sistem Android / Wi-Fi",(d,w)->printServiceTicketDocument(r[1],html))
                 .setNegativeButton("TUTUP",null).show();
         }catch(Exception e){msg("Tiket gagal disiapkan: "+e.getMessage());}
     }
@@ -969,56 +970,33 @@ public class MainActivity extends Activity {
         }).setNegativeButton("Batal",null).show();
     }
     private void sendEscPos(BluetoothDevice device,String invoice,List<String[]> items,long total,long paid,long change,String cashierName){
-        // Render the same HTML receipt as the preview. Use dp-based sizing so the
-        // 54 mm CSS layout has the correct viewport on high-density Android screens.
+        renderHtmlAndPrintBluetooth(device,buildReceiptHtml(invoice,items,total,paid,change,cashierName));
+    }
+    // Satu jalur cetak Bluetooth dipakai bersama oleh struk transaksi UMKM dan tiket service.
+    private void renderHtmlAndPrintBluetooth(BluetoothDevice device,String html){
         final float density=getResources().getDisplayMetrics().density;
-        final int renderWidth=Math.round(204f*density); // 54 mm at 96 CSS dpi.
-        final WebView renderer=new WebView(this);
-        renderer.getSettings().setJavaScriptEnabled(false);
-        renderer.getSettings().setLoadsImagesAutomatically(true);
-        renderer.setBackgroundColor(Color.WHITE);
-        renderer.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
-        renderer.setWebViewClient(new WebViewClient(){
-            @Override public void onPageFinished(WebView view,String url){
-                view.postDelayed(()->{
-                    try{
-                        int cssHeight=Math.max(1,view.getContentHeight());
-                        int renderHeight=Math.max(120,Math.round(cssHeight*view.getScale()));
-                        renderHeight=Math.min(renderHeight,16000);
-                        view.measure(View.MeasureSpec.makeMeasureSpec(renderWidth,View.MeasureSpec.EXACTLY),
-                            View.MeasureSpec.makeMeasureSpec(renderHeight,View.MeasureSpec.EXACTLY));
-                        view.layout(0,0,renderWidth,renderHeight);
-                        view.invalidate();
-                        Bitmap receiptBitmap=Bitmap.createBitmap(renderWidth,renderHeight,Bitmap.Config.ARGB_8888);
-                        Canvas canvas=new Canvas(receiptBitmap);
-                        canvas.drawColor(Color.WHITE);
-                        view.draw(canvas);
-                        int ink=0;
-                        for(int y=0;y<renderHeight;y+=Math.max(1,renderHeight/80)){
-                            for(int x=0;x<renderWidth;x+=Math.max(1,renderWidth/40)){
-                                int c=receiptBitmap.getPixel(x,y);
-                                if(Color.red(c)<210||Color.green(c)<210||Color.blue(c)<210)ink++;
-                            }
-                        }
-                        ViewGroup parent=(ViewGroup)view.getParent();
-                        if(parent!=null)parent.removeView(view);
-                        view.destroy();
-                        if(ink<3){
-                            receiptBitmap.recycle();
-                            runOnUiThread(()->msg("Pratinjau struk belum selesai dirender. Silakan coba cetak sekali lagi."));
-                            return;
-                        }
-                        sendEscPosBitmapToDevice(device,receiptBitmap);
-                    }catch(Exception e){
-                        ViewGroup parent=(ViewGroup)view.getParent();if(parent!=null)parent.removeView(view);
-                        view.destroy();
-                        runOnUiThread(()->msg("Gagal menyiapkan gambar struk: "+e.getMessage()));
-                    }
-                },1000);
-            }
-        });
-        addContentView(renderer,new ViewGroup.LayoutParams(renderWidth,ViewGroup.LayoutParams.WRAP_CONTENT));
-        renderer.loadDataWithBaseURL("file:///android_asset/",buildReceiptHtml(invoice,items,total,paid,change,cashierName),"text/html","UTF-8",null);
+        final int renderWidth=Math.round(204f*density);
+        final WebView renderer=new WebView(this);renderer.getSettings().setJavaScriptEnabled(false);renderer.getSettings().setLoadsImagesAutomatically(true);renderer.setBackgroundColor(Color.WHITE);renderer.setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+        renderer.setWebViewClient(new WebViewClient(){@Override public void onPageFinished(WebView view,String url){view.postDelayed(()->{try{
+            int cssHeight=Math.max(1,view.getContentHeight());int renderHeight=Math.max(120,Math.round(cssHeight*view.getScale()));renderHeight=Math.min(renderHeight,16000);
+            view.measure(View.MeasureSpec.makeMeasureSpec(renderWidth,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(renderHeight,View.MeasureSpec.EXACTLY));view.layout(0,0,renderWidth,renderHeight);view.invalidate();
+            Bitmap receiptBitmap=Bitmap.createBitmap(renderWidth,renderHeight,Bitmap.Config.ARGB_8888);Canvas canvas=new Canvas(receiptBitmap);canvas.drawColor(Color.WHITE);view.draw(canvas);
+            int ink=0;for(int y=0;y<renderHeight;y+=Math.max(1,renderHeight/80))for(int x=0;x<renderWidth;x+=Math.max(1,renderWidth/40)){int c=receiptBitmap.getPixel(x,y);if(Color.red(c)<210||Color.green(c)<210||Color.blue(c)<210)ink++;}
+            ViewGroup parent=(ViewGroup)view.getParent();if(parent!=null)parent.removeView(view);view.destroy();
+            if(ink<3){receiptBitmap.recycle();runOnUiThread(()->msg("Pratinjau struk belum selesai dirender. Silakan coba cetak sekali lagi."));return;}sendEscPosBitmapToDevice(device,receiptBitmap);
+        }catch(Exception e){ViewGroup parent=(ViewGroup)view.getParent();if(parent!=null)parent.removeView(view);view.destroy();runOnUiThread(()->msg("Gagal menyiapkan gambar struk: "+e.getMessage()));}},1000);}});
+        addContentView(renderer,new ViewGroup.LayoutParams(renderWidth,ViewGroup.LayoutParams.WRAP_CONTENT));renderer.loadDataWithBaseURL("file:///android_asset/",html,"text/html","UTF-8",null);
+    }
+    private void printServiceTicketBluetooth(String html){
+        if(android.os.Build.VERSION.SDK_INT>=31&&checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED){pendingBluetoothPrint=()->printServiceTicketBluetooth(html);requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT},502);return;}
+        BluetoothAdapter adapter=BluetoothAdapter.getDefaultAdapter();if(adapter==null){msg("Perangkat ini tidak memiliki Bluetooth.");return;}if(!adapter.isEnabled()){msg("Aktifkan Bluetooth terlebih dahulu.");return;}
+        try{Set<BluetoothDevice> paired=adapter.getBondedDevices();if(paired==null||paired.isEmpty()){msg("Belum ada printer yang dipasangkan. Pasangkan printer dari pengaturan Bluetooth HP terlebih dahulu.");return;}
+            ArrayList<BluetoothDevice> devices=new ArrayList<>(paired);Collections.sort(devices,(a,b)->String.valueOf(a.getName()).compareToIgnoreCase(String.valueOf(b.getName())));
+            String saved=getPrinterPreferences().getString("mac","");BluetoothDevice selected=null;for(BluetoothDevice d:devices)if(d.getAddress().equals(saved)){selected=d;break;}
+            if(selected!=null){renderHtmlAndPrintBluetooth(selected,html);return;}String[] labels=new String[devices.size()];
+            for(int i=0;i<devices.size();i++)labels[i]=(devices.get(i).getName()==null?"Printer Bluetooth":devices.get(i).getName())+"\\n"+devices.get(i).getAddress();
+            new AlertDialog.Builder(this).setTitle("Pilih Printer Bluetooth").setItems(labels,(dialog,which)->{BluetoothDevice chosen=devices.get(which);getPrinterPreferences().edit().putString("mac",chosen.getAddress()).putString("name",chosen.getName()==null?"Printer Bluetooth":chosen.getName()).apply();renderHtmlAndPrintBluetooth(chosen,html);}).setNegativeButton("Batal",null).show();
+        }catch(SecurityException e){msg("Izin Bluetooth belum diberikan.");}
     }
     private void sendEscPosBitmapToDevice(BluetoothDevice device,Bitmap receiptBitmap){
         new Thread(()->{
