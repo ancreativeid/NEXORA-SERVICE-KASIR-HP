@@ -61,6 +61,26 @@ export default {
     const url = new URL(request.url);
     const orderResponse = await handleOrderRoutes(request, env, url);
     if (orderResponse) return cors(orderResponse);
+    if (request.method === "GET" && url.pathname === "/v1/app-version") {
+      try {
+        const releaseResponse = await fetch("https://api.github.com/repos/ancreativeid/NEXORA-SERVICE-KASIR-HP/releases/latest", {
+          headers: { "Accept": "application/vnd.github+json", "User-Agent": "NEXORA-DIGITAL-App-Updater" }
+        });
+        if (!releaseResponse.ok) return cors(json({ ok: false, error: "Informasi update belum tersedia." }, 502));
+        const release = await releaseResponse.json();
+        const apk = (release.assets || []).find(asset => asset.name === "NEXORA-SERVICE-KASIR-HP.apk");
+        if (!apk || !release.tag_name) return cors(json({ ok: false, error: "APK update belum dipublikasikan." }, 404));
+        return cors(json({
+          ok: true,
+          latestVersionName: String(release.tag_name).replace(/^v/i, ""),
+          downloadUrl: apk.browser_download_url,
+          releaseNotes: String(release.body || "").slice(0, 3000),
+          publishedAt: release.published_at || ""
+        }));
+      } catch (_) {
+        return cors(json({ ok: false, error: "Gagal memeriksa versi terbaru." }, 502));
+      }
+    }
     if (request.method === "GET" && url.pathname === "/health")
       return cors(json({ ok: true, service: "NEXORA SERVICE & KASIR HP License API", version: 1 }));
     if (request.method === "GET" && (url.pathname === "/admin" || url.pathname === "/admin/license-tool"))
